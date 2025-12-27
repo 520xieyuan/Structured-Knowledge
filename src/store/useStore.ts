@@ -24,6 +24,7 @@ interface AppState {
     saveReview: (cardId: string, srsResult: { interval: number; repetition: number; easeFactor: number }) => void;
     getDeckCards: (deckId: string) => Card[];
     deleteDeck: (deckId: string) => void;
+    deleteCard: (cardId: string) => void;
     updateAISettings: (settings: Partial<AISettings>) => void;
 }
 
@@ -118,6 +119,26 @@ export const useStore = create<AppState>()(
                 decks: state.decks.filter((d) => d.id !== deckId),
                 cards: state.cards.filter((c) => c.deckId !== deckId)
             })),
+
+            deleteCard: (cardId) => set((state) => {
+                const card = state.cards.find(c => c.id === cardId);
+                let newDecks = state.decks;
+
+                if (card) {
+                    const deckIndex = state.decks.findIndex(d => d.id === card.deckId);
+                    if (deckIndex >= 0) {
+                        newDecks = [...state.decks];
+                        // Ensure totalCards doesn't go below 0
+                        const newTotal = Math.max(0, newDecks[deckIndex].totalCards - 1);
+                        newDecks[deckIndex] = { ...newDecks[deckIndex], totalCards: newTotal };
+                    }
+                }
+
+                return {
+                    cards: state.cards.filter((c) => c.id !== cardId),
+                    decks: newDecks
+                };
+            }),
 
             updateAISettings: (settings) => set((state) => ({
                 aiSettings: { ...state.aiSettings, ...settings }

@@ -9,15 +9,15 @@ import { ArrowLeft, CheckCircle } from 'lucide-react';
 
 export default function Study() {
     const { deckId } = useParams<{ deckId: string }>();
-    // Use state selector individually to avoid re-renders or type issues, though simple extraction is fine:
-    const getDeckCards = useStore((state) => state.getDeckCards);
+    // Subscribe to cards to trigger re-render on review
+    const cards = useStore((state) => state.cards);
     const saveReview = useStore((state) => state.saveReview);
 
     // Get all cards for this deck
     const allCards = useMemo(() => {
         if (!deckId) return [];
-        return getDeckCards(deckId);
-    }, [deckId, getDeckCards]);
+        return cards.filter(c => c.deckId === deckId);
+    }, [deckId, cards]);
 
     // Filter due cards (nextReviewDate <= now) AND active status
     const dueCards = useMemo(() => {
@@ -107,7 +107,7 @@ export default function Study() {
         <div className="min-h-screen bg-gray-50 flex flex-col">
             {/* Study Header */}
             <header className="px-6 py-4 flex items-center justify-between sticky top-0 bg-gray-50/80 backdrop-blur-sm z-10">
-                <Link to="/" className="p-2 -ml-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-white transition-all">
+                <Link to={`/deck/${deckId}`} className="p-2 -ml-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-white transition-all">
                     <ArrowLeft className="w-6 h-6" />
                 </Link>
                 <div className="flex flex-col items-center">

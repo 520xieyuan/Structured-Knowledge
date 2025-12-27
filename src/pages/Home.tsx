@@ -50,7 +50,7 @@ export default function Home() {
                                             <Trash2 className="w-4 h-4" />
                                         </button>
                                         <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform text-indigo-600 opacity-0 group-hover:opacity-100">
-                                            Study Now <ArrowRight className="w-3 h-3" />
+                                            View Deck <ArrowRight className="w-3 h-3" />
                                         </span>
                                     </div>
                                 </div>
