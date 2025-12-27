@@ -1,0 +1,7 @@
+# AI Configuration for Knowledge Flash Backend
+ai:
+  provider: "gemini"  # Options: openai, gemini, custom
+  model_name: "models/gemini-3-flash-preview"
+  base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+  language: "zh"  # zh or en
+  api_key: "AIzaSyDU9ZgZC6LweufWrcz7fcm_Q_nm0wrWX9s"

@@ -7,10 +7,21 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Frontend
 node_modules
 dist
 dist-ssr
 *.local
+
+# Backend Python
+__pycache__
+*.py[cod]
+*$py.class
+.Python
+*.so
+.env
+venv/
+ENV/
 
 # Editor directories and files
 .vscode/*

@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: knowledge_flash_backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Access the user's existing Postgres container via host.docker.internal
+      # Defaulting to postgres:password - User might need to change this!
+      - DATABASE_URL=postgresql://postgres:123456@host.docker.internal:5432/knowledge_flash
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY="AIzaSyDU9ZgZC6LweufWrcz7fcm_Q_nm0wrWX9s"
+    volumes:
+      - ./backend/app:/app/app
