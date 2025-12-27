@@ -30,3 +30,19 @@ export interface ReviewLog {
     rating: 1 | 2 | 3 | 4; // Again, Hard, Good, Easy
     reviewedAt: number;
 }
+
+export type AIProvider = 'openai' | 'gemini' | 'custom';
+
+export interface AISettings {
+    provider: AIProvider;
+    apiKey: string;
+    baseUrl?: string;
+    modelName?: string;
+    language: 'zh' | 'en';
+}
+
+export interface GeneratedCard {
+    front: string;
+    back: string;
+    tags: string[];
+}

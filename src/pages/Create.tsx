@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Layout } from '../components/layout/Layout';
-import { generateCards, type GeneratedCard } from '../lib/ai';
+import { generateCards } from '../lib/ai';
+import type { GeneratedCard } from '../types';
 import { useStore } from '../store/useStore';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, Save, Check, Plus, Loader2 } from 'lucide-react';
@@ -10,7 +11,6 @@ export default function Create() {
     const navigate = useNavigate();
     const addDeck = useStore((state) => state.addDeck);
     const addCard = useStore((state) => state.addCard);
-    const aiSettings = useStore((state) => state.aiSettings);
 
     const [topic, setTopic] = useState('');
     const [isGenerating, setIsGenerating] = useState(false);
@@ -24,7 +24,7 @@ export default function Create() {
         if (!topic.trim()) return;
         setIsGenerating(true);
         try {
-            const cards = await generateCards(topic, aiSettings);
+            const cards = await generateCards(topic);
             setDrafts(cards);
             // Select all by default
             setSelectedIndices(new Set(cards.map((_, i) => i)));
@@ -48,26 +48,30 @@ export default function Create() {
         // 1. Create a new deck for this topic
         const deckTitle = topic.length > 20 ? topic.substring(0, 20) + "..." : topic;
 
-        // Auto-create deck.
-        addDeck(deckTitle, `AI Generated for: ${topic}`);
+        // Auto-create deck and wait for it to complete
+        await addDeck(deckTitle, `AI Generated for: ${topic}`);
 
-        // Assume the LAST deck added is ours.
+        // Get the newly created deck (last one in the list after async operation)
         const latestDeck = useStore.getState().decks[useStore.getState().decks.length - 1];
-        const targetDeckId = latestDeck ? latestDeck.id : 'deck-error';
+        const targetDeckId = latestDeck?.id;
 
-        // 2. Add selected cards
+        if (!targetDeckId) {
+            alert('Failed to create deck. Please try again.');
+            return;
+        }
+
+        // 2. Add selected cards (sequentially to avoid race conditions)
         const selectedCards = drafts.filter((_, i) => selectedIndices.has(i));
 
-        selectedCards.forEach(card => {
-            addCard({
+        for (const card of selectedCards) {
+            await addCard({
                 deckId: targetDeckId,
                 front: card.front,
                 back: card.back,
                 tags: card.tags,
                 aiSource: 'AI-Generator',
-                // Default SRS values handled by store
             });
-        });
+        }
 
         // 3. Navigate
         navigate(`/deck/${targetDeckId}`);

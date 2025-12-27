@@ -6,6 +6,17 @@ import { Link } from 'react-router-dom';
 export default function Home() {
     const decks = useStore((state) => state.decks);
     const deleteDeck = useStore((state) => state.deleteDeck);
+    const isLoading = useStore((state) => state.isLoading);
+
+    if (isLoading && decks.length === 0) {
+        return (
+            <Layout>
+                <div className="flex justify-center items-center h-64">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                </div>
+            </Layout>
+        );
+    }
 
     return (
         <Layout>

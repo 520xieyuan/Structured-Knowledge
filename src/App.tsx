@@ -1,4 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useStore } from './store/useStore';
 import Home from './pages/Home';
 import Study from './pages/Study';
 import Create from './pages/Create';
@@ -6,6 +8,12 @@ import Settings from './pages/Settings';
 import DeckDetail from './pages/DeckDetail';
 
 function App() {
+  const fetchDecks = useStore(state => state.fetchDecks);
+
+  useEffect(() => {
+    fetchDecks();
+  }, [fetchDecks]);
+
   return (
     <Router>
       <Routes>

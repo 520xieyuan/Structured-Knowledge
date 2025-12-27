@@ -1,157 +1,145 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Card, Deck } from '../types';
-import { v4 as uuidv4 } from 'uuid';
-
-export type AIProvider = 'openai' | 'gemini' | 'custom';
-
-export interface AISettings {
-    provider: AIProvider;
-    apiKey: string;
-    baseUrl?: string; // For custom/domestic models (OpenAI compatible)
-    modelName?: string; // e.g. 'gpt-4o', 'gemini-pro', 'deepseek-chat'
-    language: 'zh' | 'en';
-}
+import { api } from '../lib/api';
 
 interface AppState {
     decks: Deck[];
     cards: Card[];
-    aiSettings: AISettings;
+    isLoading: boolean;
 
-    addDeck: (title: string, description: string) => void;
-    addCard: (card: Omit<Card, 'id' | 'createdAt' | 'status' | 'interval' | 'repetition' | 'easeFactor' | 'nextReviewDate'>) => void;
-    updateCardStatus: (id: string, status: Card['status']) => void;
-    saveReview: (cardId: string, srsResult: { interval: number; repetition: number; easeFactor: number }) => void;
-    getDeckCards: (deckId: string) => Card[];
-    deleteDeck: (deckId: string) => void;
-    deleteCard: (cardId: string) => void;
-    updateAISettings: (settings: Partial<AISettings>) => void;
+    fetchDecks: () => Promise<void>;
+    addDeck: (title: string, description: string) => Promise<void>;
+    addCard: (card: Omit<Card, 'id' | 'createdAt' | 'status' | 'interval' | 'repetition' | 'easeFactor' | 'nextReviewDate'>) => Promise<void>;
+
+    getDeckCards: (deckId: string) => Promise<void>;
+
+    updateCardStatus: (id: string, status: Card['status']) => Promise<void>;
+    saveReview: (cardId: string, srsResult: { interval: number; repetition: number; easeFactor: number }) => Promise<void>;
+
+    deleteDeck: (deckId: string) => Promise<void>;
+    deleteCard: (cardId: string) => Promise<void>;
 }
 
-// Initial Mock Data
-const initialDecks: Deck[] = [
-    { id: 'deck-1', title: 'Quantum Physics', description: 'Basics of QM', createdAt: Date.now(), totalCards: 1 }
-];
+export const useStore = create<AppState>((set, get) => ({
+    decks: [],
+    cards: [],
+    isLoading: false,
 
-const initialCards: Card[] = [
-    {
-        id: 'card-1',
-        deckId: 'deck-1',
-        front: 'What is Superposition?',
-        back: 'The principle that a system is in all possible states at the same time until measured.',
-        status: 'active',
-        tags: ['QM', 'Basics'],
-        interval: 0,
-        repetition: 0,
-        easeFactor: 2.5,
-        nextReviewDate: Date.now(),
-        createdAt: Date.now()
-    }
-];
+    fetchDecks: async () => {
+        set({ isLoading: true });
+        try {
+            const decks = await api.getDecks();
+            set({ decks });
+        } catch (e) {
+            console.error(e);
+        } finally {
+            set({ isLoading: false });
+        }
+    },
 
-export const useStore = create<AppState>()(
-    persist(
-        (set, get) => ({
-            decks: initialDecks,
-            cards: initialCards,
-            aiSettings: {
-                provider: 'openai',
-                apiKey: '',
-                modelName: 'gpt-3.5-turbo',
-                language: 'zh'
-            },
+    addDeck: async (title, description) => {
+        try {
+            const newDeck = await api.createDeck(title, description);
+            set(state => ({ decks: [...state.decks, newDeck] }));
+        } catch (e) {
+            console.error(e);
+        }
+    },
 
-            addDeck: (title, description) => set((state) => ({
-                decks: [...state.decks, {
-                    id: uuidv4(),
-                    title,
-                    description,
-                    createdAt: Date.now(),
-                    totalCards: 0
-                }]
-            })),
+    getDeckCards: async (deckId) => {
+        set({ isLoading: true });
+        try {
+            const cards = await api.getDeckCards(deckId);
+            set({ cards });
+        } catch (e) {
+            console.error(e);
+        } finally {
+            set({ isLoading: false });
+        }
+    },
 
-            addCard: (cardData) => set((state) => {
-                const newCard: Card = {
-                    ...cardData,
-                    id: uuidv4(),
-                    status: 'active',
-                    interval: 0,
-                    repetition: 0,
-                    easeFactor: 2.5,
-                    nextReviewDate: Date.now(),
-                    createdAt: Date.now()
-                };
-
-                const deckIndex = state.decks.findIndex(d => d.id === cardData.deckId);
-                let newDecks = state.decks;
-                if (deckIndex >= 0) {
-                    newDecks = [...state.decks];
-                    newDecks[deckIndex] = { ...newDecks[deckIndex], totalCards: newDecks[deckIndex].totalCards + 1 };
-                }
-
+    addCard: async (cardData) => {
+        try {
+            const newCard = await api.createCard(cardData);
+            set(state => {
+                const decks = state.decks.map(d =>
+                    d.id === newCard.deckId
+                        ? { ...d, totalCards: (d.totalCards || 0) + 1 }
+                        : d
+                );
                 return {
                     cards: [...state.cards, newCard],
-                    decks: newDecks
+                    decks
                 };
-            }),
-
-            updateCardStatus: (id, status) => set((state) => ({
-                cards: state.cards.map(c => c.id === id ? { ...c, status } : c)
-            })),
-
-            saveReview: (cardId, srsResult) => set((state) => ({
-                cards: state.cards.map(c => {
-                    if (c.id !== cardId) return c;
-                    return {
-                        ...c,
-                        interval: srsResult.interval,
-                        repetition: srsResult.repetition,
-                        easeFactor: srsResult.easeFactor,
-                        nextReviewDate: Date.now() + (srsResult.interval * 24 * 60 * 60 * 1000)
-                    };
-                })
-            })),
-
-            getDeckCards: (deckId) => get().cards.filter(c => c.deckId === deckId),
-
-            deleteDeck: (deckId) => set((state) => ({
-                decks: state.decks.filter((d) => d.id !== deckId),
-                cards: state.cards.filter((c) => c.deckId !== deckId)
-            })),
-
-            deleteCard: (cardId) => set((state) => {
-                const card = state.cards.find(c => c.id === cardId);
-                let newDecks = state.decks;
-
-                if (card) {
-                    const deckIndex = state.decks.findIndex(d => d.id === card.deckId);
-                    if (deckIndex >= 0) {
-                        newDecks = [...state.decks];
-                        // Ensure totalCards doesn't go below 0
-                        const newTotal = Math.max(0, newDecks[deckIndex].totalCards - 1);
-                        newDecks[deckIndex] = { ...newDecks[deckIndex], totalCards: newTotal };
-                    }
-                }
-
-                return {
-                    cards: state.cards.filter((c) => c.id !== cardId),
-                    decks: newDecks
-                };
-            }),
-
-            updateAISettings: (settings) => set((state) => ({
-                aiSettings: { ...state.aiSettings, ...settings }
-            }))
-        }),
-        {
-            name: 'knowledge-flash-storage',
-            storage: createJSONStorage(() => localStorage),
-            partialize: (state) => ({
-                decks: state.decks,
-                cards: state.cards,
-                aiSettings: state.aiSettings
-            }),
+            });
+        } catch (e) {
+            console.error(e);
         }
-    )
-);
+    },
+
+    updateCardStatus: async (id, status) => {
+        try {
+            const updated = await api.updateCard(id, { status });
+            set(state => ({
+                cards: state.cards.map(c => c.id === id ? updated : c)
+            }));
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    saveReview: async (cardId, srsResult) => {
+        try {
+            const nextReviewDate = Date.now() + (srsResult.interval * 24 * 60 * 60 * 1000);
+
+            const updated = await api.updateCard(cardId, {
+                interval: srsResult.interval,
+                repetition: srsResult.repetition,
+                easeFactor: srsResult.easeFactor,
+                nextReviewDate: nextReviewDate
+            });
+
+            set(state => ({
+                cards: state.cards.map(c => c.id === cardId ? updated : c)
+            }));
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    deleteDeck: async (deckId) => {
+        try {
+            await api.deleteDeck(deckId);
+            set(state => ({
+                decks: state.decks.filter(d => d.id !== deckId),
+                cards: state.cards.filter(c => c.deckId !== deckId)
+            }));
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    deleteCard: async (cardId) => {
+        try {
+            const card = get().cards.find(c => c.id === cardId);
+            await api.deleteCard(cardId);
+
+            set(state => {
+                let decks = state.decks;
+                if (card) {
+                    decks = state.decks.map(d =>
+                        d.id === card.deckId
+                            ? { ...d, totalCards: Math.max(0, (d.totalCards || 0) - 1) }
+                            : d
+                    );
+                }
+                return {
+                    cards: state.cards.filter(c => c.id !== cardId),
+                    decks
+                };
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}));
