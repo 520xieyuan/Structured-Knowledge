@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # 后端服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kf_backend_prod
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # 从 .env.prod 文件读取
+      - DATABASE_URL=${DATABASE_URL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ENVIRONMENT=production
+    networks:
+      - kf_network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./knowledge_flash
+      dockerfile: Dockerfile.prod
+      args:
+        - VITE_API_URL=${VITE_API_URL}
+    container_name: kf_frontend_prod
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - kf_network
+    depends_on:
+      - backend
+
+  # Nginx 反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: kf_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro # SSL 证书目录
+    networks:
+      - kf_network
+    depends_on:
+      - frontend
+      - backend
+
+networks:
+  kf_network:
+    driver: bridge

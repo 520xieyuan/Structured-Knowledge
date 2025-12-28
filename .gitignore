@@ -20,8 +20,13 @@ __pycache__
 .Python
 *.so
 .env
+.env.prod
 venv/
 ENV/
+
+# Production deployment
+nginx/ssl/
+deploy.log
 
 # Editor directories and files
 .vscode/*
