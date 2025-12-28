@@ -29,8 +29,12 @@ export const api = {
     },
 
     // --- Cards ---
-    getDeckCards: async (deckId: string): Promise<Card[]> => {
-        const res = await fetch(`${API_BASE}/decks/${deckId}/cards`);
+    getDeckCards: async (deckId: string, outlineId?: string): Promise<Card[]> => {
+        const url = outlineId
+            ? `${API_BASE}/decks/${deckId}/cards?outline_id=${outlineId}`
+            : `${API_BASE}/decks/${deckId}/cards`;
+
+        const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to fetch cards');
         const data = await res.json();
         return data.map(mapBackendCardToFrontend);

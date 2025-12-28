@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { calculateSRS, type Rating } from '../lib/srs';
 import { FlashcardView } from '../components/learn/FlashcardView';
@@ -7,24 +7,43 @@ import { SRSControls } from '../components/learn/SRSControls';
 import { Layout } from '../components/layout/Layout';
 import { ArrowLeft, CheckCircle } from 'lucide-react';
 import { api } from '../lib/api';
+import type { Card } from '../types';
 
 export default function Study() {
     const { deckId } = useParams<{ deckId: string }>();
+    const [searchParams] = useSearchParams();
+    const outlineId = searchParams.get('outlineId');
+
     // Subscribe to cards to trigger re-render on review
-    const cards = useStore((state) => state.cards);
     const saveReview = useStore((state) => state.saveReview);
 
-    // Get all cards for this deck
-    const allCards = useMemo(() => {
-        if (!deckId) return [];
-        return cards.filter(c => c.deckId === deckId);
-    }, [deckId, cards]);
+    // Local state for scoped cards because the store 'cards' might be too broad or we want fresh fetch
+    const [studyCards, setStudyCards] = useState<Card[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        if (!deckId) return;
+        setIsLoading(true);
+        // Fetch cards specifically for this session
+        // If outlineId is present, the API will filter them
+        api.getDeckCards(deckId, outlineId || undefined)
+            .then(cards => {
+                setStudyCards(cards);
+            })
+            .catch(console.error)
+            .finally(() => setIsLoading(false));
+    }, [deckId, outlineId]);
+
 
     // Filter due cards (nextReviewDate <= now) AND active status
+    // For Scoped Study, we might want to relax "due" constraints if the user forced study?
+    // But usually study is for review. Let's keep due check for now.
+    // If user wants to "Preview", that's a different mode.
+    // Assuming standard SRS study.
     const dueCards = useMemo(() => {
         const now = Date.now();
-        return allCards.filter(c => c.status === 'active' && c.nextReviewDate <= now);
-    }, [allCards]);
+        return studyCards.filter(c => c.status === 'active' && c.nextReviewDate <= now);
+    }, [studyCards]);
 
 
     const [isFlipped, setIsFlipped] = useState(false);
@@ -44,46 +63,38 @@ export default function Study() {
             currentCard.interval
         );
 
-        // Save to store
+        // Save to store (global state)
         saveReview(currentCard.id, result);
+
+        // Save to local state to remove from 'due' list immediately
+        setStudyCards(prev => prev.map(c =>
+            c.id === currentCard.id
+                ? { ...c, ...result } // Updating review data pushes it out of dueCards (nextReviewDate > now)
+                : c
+        ));
 
         // Record review for statistics (fire and forget)
         api.recordReview(currentCard.id, rating).catch(console.error);
 
         setSessionStats(prev => ({ reviewed: prev.reviewed + 1 }));
 
-        // Move to next card
-        // In this MVP, we just move linear through the filtered list.
-        // Since saveReview updates nextReviewDate in the store, if we re-filtered dueCards strictly, 
-        // the card would disappear. 
-        // But since dueCards is memoized on [allCards], and updateStore updates 'cards' which updates 'getDeckCards' result...
-        // Actually, 'allCards' will change identity on store update.
-        // 'dueCards' will re-calc and the current card will likely disappear from the list (nextReviewDate > now).
-        // So currentIndex might point to the *next* card automatically if the array shrinks from the start?
-        // Let's rely on currentIndex reset:
-
-        // Actually, simpler logic:
-        // If the card is updated, it is no longer "due". 
-        // We should probably just keep a local queue or handle the index carefully.
-        // For MVP: Let's just increment "reviewed" count and rely on the UI re-rendering the next available card at index 0?
-        // If dueCards changes (shrinks), index 0 is now the next card.
-
         setIsFlipped(false);
-        // setCurrentIndex(prev => prev + 1); // <--- Don't increment if the list shrinks!
     };
-
-    // Correct logic for list-shrinking behavior:
-    // When card is reviewed, it leaves 'dueCards'. So next card shifts to index 0.
-    // So we don't need to increment currentIndex if we always look at dueCards[0].
-    // However, for animation/flow, usually we want to keep it stable.
-    // Let's try the simple approach: Always view dueCards[0].
-
-    const activeCard = dueCards[0];
 
     if (!deckId) return <Layout><div>Deck not found</div></Layout>;
 
+    if (isLoading) {
+        return (
+            <Layout>
+                <div className="flex items-center justify-center h-[50vh]">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                </div>
+            </Layout>
+        )
+    }
+
     // Completion State
-    if (!activeCard) {
+    if (!currentCard) {
         return (
             <Layout>
                 <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -92,18 +103,21 @@ export default function Study() {
                     </div>
                     <h2 className="text-3xl font-bold text-gray-900">Session Complete!</h2>
                     <p className="text-gray-500 max-w-xs mx-auto">
-                        You've reviewed {sessionStats.reviewed} cards today. Keep up the momentum!
+                        You've reviewed {sessionStats.reviewed} cards {outlineId ? 'in this section' : 'today'}. Keep up the momentum!
                     </p>
                     <Link
-                        to="/"
+                        to={`/deck/${deckId}`}
                         className="inline-flex items-center justify-center px-8 py-3 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
                     >
-                        Back to Decks
+                        Back to Deck
                     </Link>
                 </div>
             </Layout>
         );
     }
+
+    // Only first card
+    const activeCard = currentCard;
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">

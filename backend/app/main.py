@@ -74,8 +74,16 @@ def delete_deck(deck_id: str, session: Session = Depends(get_session)):
 # ============================================
 
 @app.get("/api/decks/{deck_id}/cards", response_model=List[CardRead])
-def read_cards(deck_id: str, session: Session = Depends(get_session)):
-    cards = session.exec(select(Card).where(Card.deck_id == deck_id)).all()
+def read_cards(
+    deck_id: str, 
+    outline_id: Optional[str] = Query(None, description="Filter cards by outline node"),
+    session: Session = Depends(get_session)
+):
+    query = select(Card).where(Card.deck_id == deck_id)
+    if outline_id:
+        query = query.where(Card.outline_id == outline_id)
+    
+    cards = session.exec(query).all()
     return cards
 
 

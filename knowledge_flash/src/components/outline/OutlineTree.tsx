@@ -4,16 +4,20 @@ import type { OutlineNode } from '../../types';
 
 interface OutlineTreeProps {
     outline: OutlineNode;
-    onGenerateCards: (node: OutlineNode) => Promise<void>;
+    onGenerateCards?: (node: OutlineNode) => Promise<void>;
     generatingNodeId?: string;
     generatedNodeIds?: Set<string>;
+    onNodeSelect?: (node: OutlineNode) => void;
+    selectedNodeId?: string;
 }
 
 export function OutlineTree({
     outline,
     onGenerateCards,
     generatingNodeId,
-    generatedNodeIds = new Set()
+    generatedNodeIds = new Set(),
+    onNodeSelect,
+    selectedNodeId
 }: OutlineTreeProps) {
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -32,6 +36,8 @@ export function OutlineTree({
                         onGenerateCards={onGenerateCards}
                         generatingNodeId={generatingNodeId}
                         generatedNodeIds={generatedNodeIds}
+                        onNodeSelect={onNodeSelect}
+                        selectedNodeId={selectedNodeId}
                     />
                 ))}
             </div>
@@ -42,9 +48,11 @@ export function OutlineTree({
 interface OutlineNodeItemProps {
     node: OutlineNode;
     level: number;
-    onGenerateCards: (node: OutlineNode) => Promise<void>;
+    onGenerateCards?: (node: OutlineNode) => Promise<void>;
     generatingNodeId?: string;
     generatedNodeIds: Set<string>;
+    onNodeSelect?: (node: OutlineNode) => void;
+    selectedNodeId?: string;
 }
 
 function OutlineNodeItem({
@@ -52,30 +60,52 @@ function OutlineNodeItem({
     level,
     onGenerateCards,
     generatingNodeId,
-    generatedNodeIds
+    generatedNodeIds,
+    onNodeSelect,
+    selectedNodeId
 }: OutlineNodeItemProps) {
     const [isExpanded, setIsExpanded] = useState(true);
     const hasChildren = node.children && node.children.length > 0;
     const isGenerating = generatingNodeId === node.id;
     const isGenerated = node.id ? generatedNodeIds.has(node.id) : false;
+    const isSelected = selectedNodeId === node.id;
 
     const handleGenerate = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        await onGenerateCards(node);
+        if (onGenerateCards) {
+            await onGenerateCards(node);
+        }
     };
+
+    const handleNodeClick = () => {
+        if (onNodeSelect) {
+            onNodeSelect(node);
+        } else if (hasChildren) {
+            setIsExpanded(!isExpanded);
+        }
+    };
+
+    const handleExpandClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsExpanded(!isExpanded);
+    }
 
     return (
         <div className="select-none">
             <div
                 className={`
                     flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer
-                    hover:bg-gray-50 transition-colors group
+                    transition-colors group
                     ${level === 1 ? 'ml-0' : 'ml-4'}
+                    ${isSelected ? 'bg-indigo-50 border-indigo-200 ring-1 ring-indigo-200' : 'hover:bg-gray-50 border border-transparent'}
                 `}
-                onClick={() => hasChildren && setIsExpanded(!isExpanded)}
+                onClick={handleNodeClick}
             >
                 {/* Expand/Collapse Icon */}
-                <span className="w-5 h-5 flex items-center justify-center text-gray-400">
+                <span
+                    className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                    onClick={hasChildren ? handleExpandClick : undefined}
+                >
                     {hasChildren ? (
                         isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />
                     ) : (
@@ -85,7 +115,7 @@ function OutlineNodeItem({
 
                 {/* Node Content */}
                 <div className="flex-1 min-w-0">
-                    <div className="font-medium text-gray-800 text-sm truncate">
+                    <div className={`font-medium text-sm truncate ${isSelected ? 'text-indigo-900' : 'text-gray-800'}`}>
                         {node.title}
                     </div>
                     {node.description && (
@@ -97,13 +127,13 @@ function OutlineNodeItem({
 
                 {/* Card Count Badge */}
                 {node.cardCount !== undefined && node.cardCount > 0 && (
-                    <span className="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-600 rounded-full">
+                    <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${isSelected ? 'bg-indigo-200 text-indigo-700' : 'bg-indigo-100 text-indigo-600'}`}>
                         {node.cardCount} 张
                     </span>
                 )}
 
-                {/* Generate Button */}
-                {node.id && (
+                {/* Generate Button - Only show if onGenerateCards is provided */}
+                {node.id && onGenerateCards && (
                     <button
                         onClick={handleGenerate}
                         disabled={isGenerating}
@@ -150,6 +180,8 @@ function OutlineNodeItem({
                             onGenerateCards={onGenerateCards}
                             generatingNodeId={generatingNodeId}
                             generatedNodeIds={generatedNodeIds}
+                            onNodeSelect={onNodeSelect}
+                            selectedNodeId={selectedNodeId}
                         />
                     ))}
                 </div>

@@ -11,6 +11,8 @@ import { OutlineTree } from '../components/outline/OutlineTree';
 type CreateMode = 'outline' | 'direct';
 type Step = 'input' | 'outline-preview' | 'cards-review';
 
+import { rebuildOutlineTree } from '../lib/tree-utils';
+
 export default function Create() {
     const navigate = useNavigate();
     const addDeck = useStore((state) => state.addDeck);
@@ -332,29 +334,4 @@ export default function Create() {
     );
 }
 
-// Helper: Rebuild outline tree from flat list
-function rebuildOutlineTree(nodes: OutlineNode[]): OutlineNode {
-    const nodeMap = new Map<string, OutlineNode>();
-    let root: OutlineNode | null = null;
 
-    // First pass: create map
-    for (const node of nodes) {
-        nodeMap.set(node.id!, { ...node, children: [] });
-    }
-
-    // Second pass: build tree
-    for (const node of nodes) {
-        const current = nodeMap.get(node.id!)!;
-        if (node.parentId) {
-            const parent = nodeMap.get(node.parentId);
-            if (parent) {
-                parent.children = parent.children || [];
-                parent.children.push(current);
-            }
-        } else {
-            root = current;
-        }
-    }
-
-    return root || { title: 'Unknown', description: '' };
-}

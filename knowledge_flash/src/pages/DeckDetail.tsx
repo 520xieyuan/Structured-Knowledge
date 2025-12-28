@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
-import { ArrowLeft, Book, Trash2, Plus, Play } from 'lucide-react';
+import { ArrowLeft, Book, Trash2, Plus, Play, LayoutList, Network } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { api } from '../lib/api';
+import { OutlineTree } from '../components/outline/OutlineTree';
+import { rebuildOutlineTree } from '../lib/tree-utils';
+import type { OutlineNode } from '../types';
 
 export default function DeckDetail() {
     const { deckId } = useParams<{ deckId: string }>();
@@ -11,14 +15,38 @@ export default function DeckDetail() {
 
     const deck = useStore((state) => state.decks.find(d => d.id === deckId));
     const allCards = useStore((state) => state.cards);
-    const deckCards = allCards.filter(c => c.deckId === deckId);
+
     const getDeckCards = useStore((state) => state.getDeckCards);
+
+    // View State
+    const [viewMode, setViewMode] = useState<'cards' | 'outline'>('cards');
+    const [outline, setOutline] = useState<OutlineNode | null>(null);
+    const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>();
+    const [isLoadingOutline, setIsLoadingOutline] = useState(false);
 
     useEffect(() => {
         if (deckId) {
             getDeckCards(deckId);
+
+            // Allow pre-fetching outline or fetch on demand
+            api.getDeckOutline(deckId).then(nodes => {
+                if (nodes.length > 0) {
+                    setOutline(rebuildOutlineTree(nodes));
+                }
+            }).catch(console.error);
         }
     }, [deckId, getDeckCards]);
+
+    // Filter cards based on selection
+    // Note: If we strictly follow the architect's plan, we might want to fetch cards from backend when filtering.
+    // However, since we already loaded all deck cards into `allCards` (via getDeckCards), client-side filtering 
+    // is instant and efficient enough for < 1000 cards. 
+    // Start with client-side filtering for simplicity since `allCards` is already in memory.
+    const displayCards = useMemo(() => {
+        const deckCards = allCards.filter(c => c.deckId === deckId);
+        if (!selectedNodeId) return deckCards;
+        return deckCards.filter(c => c.outlineId === selectedNodeId);
+    }, [allCards, deckId, selectedNodeId]);
 
     const deleteDeck = useStore((state) => state.deleteDeck);
     const deleteCard = useStore((state) => state.deleteCard);
@@ -54,7 +82,8 @@ export default function DeckDetail() {
             front: newFront,
             back: newBack,
             tags: [],
-            aiSource: 'manual'
+            aiSource: 'manual',
+            outlineId: selectedNodeId // Auto-link to selected node if any
         });
 
         setNewFront('');
@@ -91,16 +120,17 @@ export default function DeckDetail() {
                                 <Trash2 className="w-5 h-5" />
                             </button>
                             <Link
-                                to={`/deck/${deck.id}/study`}
+                                to={`/deck/${deck.id}/study${selectedNodeId ? `?outlineId=${selectedNodeId}` : ''}`}
                                 className={cn(
                                     "flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-white shadow-lg transition-all",
-                                    deckCards.length > 0
+                                    (displayCards.length > 0)
                                         ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200"
                                         : "bg-gray-300 cursor-not-allowed shadow-none"
                                 )}
-                                onClick={(e) => deckCards.length === 0 && e.preventDefault()}
+                                onClick={(e) => displayCards.length === 0 && e.preventDefault()}
                             >
-                                <Play className="w-4 h-4" /> Study Now
+                                <Play className="w-4 h-4" />
+                                {selectedNodeId ? 'Study Scope' : 'Study Now'}
                             </Link>
                         </div>
                     </div>
@@ -108,64 +138,158 @@ export default function DeckDetail() {
 
                 <hr className="border-gray-100" />
 
-                {/* Cards List */}
-                <section>
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xl font-bold text-gray-800">Cards</h2>
+                {/* View Switcher / Tabs */}
+                <div className="flex items-center gap-1 bg-gray-100 p-1.5 rounded-xl w-fit mb-6">
+                    <button
+                        onClick={() => { setViewMode('cards'); setSelectedNodeId(undefined); }}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                            viewMode === 'cards'
+                                ? "bg-white text-gray-900 shadow-sm"
+                                : "text-gray-500 hover:text-gray-700"
+                        )}
+                    >
+                        <LayoutList className="w-4 h-4" /> Cards
+                    </button>
+                    {outline && (
                         <button
-                            onClick={() => setIsAddModalOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+                            onClick={() => setViewMode('outline')}
+                            className={cn(
+                                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                                viewMode === 'outline'
+                                    ? "bg-white text-indigo-600 shadow-sm"
+                                    : "text-gray-500 hover:text-gray-700"
+                            )}
                         >
-                            <Plus className="w-4 h-4" /> Add Card
+                            <Network className="w-4 h-4" /> Outline
                         </button>
-                    </div>
+                    )}
+                </div>
 
-                    {deckCards.length === 0 ? (
-                        <div className="text-center py-12 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200">
-                            <p className="text-gray-500">No cards yet. Add one manually or use AI generation.</p>
-                            <button
-                                onClick={() => setIsAddModalOpen(true)}
-                                className="mt-4 text-indigo-600 font-medium hover:underline"
-                            >
-                                Create your first card
-                            </button>
+                {/* Content Area - Mutually Exclusive Views */}
+                <div className="min-h-[500px]">
+                    {viewMode === 'outline' && outline ? (
+                        <div className="max-w-3xl mx-auto animate-in fade-in zoom-in-95 duration-200">
+                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                                <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                    <Network className="w-5 h-5 text-indigo-600" />
+                                    Knowledge Graph
+                                </h2>
+                                <p className="text-gray-500 text-sm mb-6">
+                                    Select a topic to filter cards and start a focused study session.
+                                </p>
+                                <OutlineTree
+                                    outline={outline}
+                                    onNodeSelect={(node) => {
+                                        setSelectedNodeId(node.id);
+                                        setViewMode('cards'); // Auto-switch to cards view
+                                    }}
+                                    selectedNodeId={selectedNodeId}
+                                />
+                            </div>
                         </div>
                     ) : (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {deckCards.map((card) => (
-                                <div key={card.id} className="group relative bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all">
-                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+                            {/* Cards View Header */}
+                            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                                <div className="flex items-center gap-3">
+                                    <h2 className="text-2xl font-bold text-gray-900">
+                                        {selectedNodeId ? 'Scoped Cards' : 'All Cards'}
+                                        <span className="ml-2 text-lg text-gray-400 font-medium">
+                                            {displayCards.length}
+                                        </span>
+                                    </h2>
+
+                                    {selectedNodeId && (
                                         <button
-                                            onClick={() => {
-                                                if (window.confirm('Delete this card?')) {
-                                                    deleteCard(card.id);
-                                                }
-                                            }}
-                                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
+                                            onClick={() => setSelectedNodeId(undefined)}
+                                            className="px-3 py-1 text-xs font-bold text-indigo-600 bg-indigo-50 rounded-full hover:bg-indigo-100 transition-colors flex items-center gap-1"
                                         >
-                                            <Trash2 className="w-4 h-4" />
+                                            <ArrowLeft className="w-3 h-3" /> Clear Scope
                                         </button>
-                                    </div>
-
-                                    <div className="mb-3">
-                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Front</span>
-                                        <p className="font-medium text-gray-900 line-clamp-3">{card.front}</p>
-                                    </div>
-                                    <div className="w-full h-px bg-gray-100 my-2" />
-                                    <div>
-                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Back</span>
-                                        <p className="text-sm text-gray-600 line-clamp-3">{card.back}</p>
-                                    </div>
-
-                                    <div className="mt-3 pt-2 border-t border-gray-50 flex justify-between items-center text-xs text-gray-400">
-                                        <span>SRS: {card.easeFactor.toFixed(1)}x</span>
-                                        <span>Next: {new Date(card.nextReviewDate).toLocaleDateString()}</span>
-                                    </div>
+                                    )}
                                 </div>
-                            ))}
+
+                                <button
+                                    onClick={() => setIsAddModalOpen(true)}
+                                    className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition-all shadow-lg shadow-gray-200 active:scale-95"
+                                >
+                                    <Plus className="w-4 h-4" />
+                                    Add Card
+                                </button>
+                            </div>
+
+                            {/* Cards Grid */}
+                            {displayCards.length === 0 ? (
+                                <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
+                                    <div className="w-20 h-20 bg-gray-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                                        <Book className="w-10 h-10 text-gray-300" />
+                                    </div>
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">No cards found</h3>
+                                    <p className="text-gray-500 max-w-sm mx-auto mb-8 leading-relaxed">
+                                        {selectedNodeId
+                                            ? 'This topic is empty. Generating cards specifically for this section...'
+                                            : 'This deck is empty. Start adding some cards to get started!'}
+                                    </p>
+                                    <button
+                                        onClick={() => setIsAddModalOpen(true)}
+                                        className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white font-bold rounded-2xl hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200"
+                                    >
+                                        <Plus className="w-5 h-5" /> Create First Card
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 gap-4 max-w-4xl mx-auto">
+                                    {displayCards.map((card) => (
+                                        <div key={card.id} className="group relative bg-white border border-gray-100 rounded-2xl p-6 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-50/50 transition-all duration-300 flex flex-col">
+                                            <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        if (window.confirm('Delete this card?')) deleteCard(card.id);
+                                                    }}
+                                                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+
+                                            <div className="flex-1 space-y-6">
+                                                <div>
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Question</span>
+                                                    </div>
+                                                    <p className="text-lg font-bold text-gray-900 leading-snug">{card.front}</p>
+                                                </div>
+
+                                                <div className="w-full border-t border-dashed border-gray-100" />
+
+                                                <div>
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Answer</span>
+                                                    </div>
+                                                    <p className="text-gray-600 leading-relaxed">{card.back}</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-6 pt-4 border-t border-gray-50 flex justify-between items-center">
+                                                <div className="flex items-center gap-2 px-2.5 py-1 bg-gray-50 rounded-lg">
+                                                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                                                    <span className="text-xs font-bold text-gray-600">SRS: {card.easeFactor.toFixed(1)}x</span>
+                                                </div>
+                                                <span className="text-xs font-medium text-gray-400">
+                                                    {new Date(card.nextReviewDate) < new Date() ? 'Review Now' : new Date(card.nextReviewDate).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
-                </section>
+                </div>
             </div>
 
             {/* Add Card Modal */}
