@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, ChevronDown, Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, ChevronDown, Sparkles, Loader2, RefreshCw } from 'lucide-react';
 import type { OutlineNode } from '../../types';
 
 interface OutlineTreeProps {
@@ -67,7 +67,7 @@ function OutlineNodeItem({
     const [isExpanded, setIsExpanded] = useState(true);
     const hasChildren = node.children && node.children.length > 0;
     const isGenerating = generatingNodeId === node.id;
-    const isGenerated = node.id ? generatedNodeIds.has(node.id) : false;
+    const isGenerated = (node.id && generatedNodeIds.has(node.id)) || (node.cardCount !== undefined && node.cardCount > 0);
     const isSelected = selectedNodeId === node.id;
 
     const handleGenerate = async (e: React.MouseEvent) => {
@@ -119,7 +119,7 @@ function OutlineNodeItem({
                         {node.title}
                     </div>
                     {node.description && (
-                        <div className="text-xs text-gray-400 truncate">
+                        <div className="text-xs text-gray-400 line-clamp-2 whitespace-normal mt-0.5">
                             {node.description}
                         </div>
                     )}
@@ -127,7 +127,7 @@ function OutlineNodeItem({
 
                 {/* Card Count Badge */}
                 {node.cardCount !== undefined && node.cardCount > 0 && (
-                    <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${isSelected ? 'bg-indigo-200 text-indigo-700' : 'bg-indigo-100 text-indigo-600'}`}>
+                    <span className={`shrink-0 px-2 py-0.5 text-xs font-medium rounded-full ${isSelected ? 'bg-indigo-200 text-indigo-700' : 'bg-indigo-100 text-indigo-600'}`}>
                         {node.cardCount} 张
                     </span>
                 )}
@@ -138,31 +138,33 @@ function OutlineNodeItem({
                         onClick={handleGenerate}
                         disabled={isGenerating}
                         className={`
-                            opacity-0 group-hover:opacity-100 transition-opacity
+                            shrink-0
                             px-2 py-1 rounded-lg text-xs font-medium
                             flex items-center gap-1
+                            transition-colors
                             ${isGenerated
-                                ? 'bg-green-100 text-green-600'
+                                ? 'bg-orange-50 text-orange-600 hover:bg-orange-100'
                                 : isGenerating
                                     ? 'bg-gray-100 text-gray-400'
                                     : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'
                             }
                         `}
+                        title={isGenerated ? "Regenerate (Will replace existing cards)" : "Generate Cards"}
                     >
-                        {isGenerated ? (
-                            <>
-                                <CheckCircle2 className="w-3 h-3" />
-                                已生成
-                            </>
-                        ) : isGenerating ? (
+                        {isGenerating ? (
                             <>
                                 <Loader2 className="w-3 h-3 animate-spin" />
-                                生成中
+                                <span className="hidden sm:inline">Generating...</span>
+                            </>
+                        ) : isGenerated ? (
+                            <>
+                                <RefreshCw className="w-3 h-3" />
+                                <span className="hidden sm:inline">Regenerate</span>
                             </>
                         ) : (
                             <>
                                 <Sparkles className="w-3 h-3" />
-                                生成卡片
+                                <span className="hidden sm:inline">Generate</span>
                             </>
                         )}
                     </button>

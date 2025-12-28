@@ -21,10 +21,14 @@ export default function DeckDetail() {
     const fetchDeck = useStore((state) => state.fetchDeck);
 
     // View State
-    const [viewMode, setViewMode] = useState<'cards' | 'outline'>('cards');
+    const [viewMode, setViewMode] = useState<'cards' | 'outline'>('outline');
     const [outline, setOutline] = useState<OutlineNode | null>(null);
     const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>();
     // const [isLoadingOutline, setIsLoadingOutline] = useState(false); // Removed unused
+
+    // Generation State
+    const [generatingNodeId, setGeneratingNodeId] = useState<string | undefined>();
+    const [generatedNodeIds, setGeneratedNodeIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         if (deckId) {
@@ -91,6 +95,33 @@ export default function DeckDetail() {
         setIsAddModalOpen(false);
     };
 
+    const handleGenerateCardsFromNode = async (node: OutlineNode) => {
+        if (!deckId || !node.id) return;
+
+        try {
+            setGeneratingNodeId(node.id);
+            await api.generateCardsFromOutline(node.id, deckId);
+
+            setGeneratedNodeIds(prev => new Set(prev).add(node.id!));
+
+            // Refetch cards to show new ones
+            getDeckCards(deckId, 1, 20, selectedNodeId);
+
+            // Update outline to reflect new card counts (optional, but good for persistence)
+            api.getDeckOutline(deckId).then(nodes => {
+                if (nodes.length > 0) {
+                    setOutline(rebuildOutlineTree(nodes));
+                }
+            });
+
+        } catch (error) {
+            console.error('Failed to generate cards:', error);
+            alert('Failed to generate cards. Please try again.');
+        } finally {
+            setGeneratingNodeId(undefined);
+        }
+    };
+
     return (
         <Layout>
             <div className="space-y-6 animate-in fade-in duration-500 pb-20">
@@ -140,17 +171,6 @@ export default function DeckDetail() {
 
                 {/* View Switcher / Tabs */}
                 <div className="flex items-center gap-1 bg-gray-100 p-1.5 rounded-xl w-fit mb-6">
-                    <button
-                        onClick={() => { setViewMode('cards'); setSelectedNodeId(undefined); }}
-                        className={cn(
-                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
-                            viewMode === 'cards'
-                                ? "bg-white text-gray-900 shadow-sm"
-                                : "text-gray-500 hover:text-gray-700"
-                        )}
-                    >
-                        <LayoutList className="w-4 h-4" /> Cards
-                    </button>
                     {outline && (
                         <button
                             onClick={() => setViewMode('outline')}
@@ -164,6 +184,17 @@ export default function DeckDetail() {
                             <Network className="w-4 h-4" /> Outline
                         </button>
                     )}
+                    <button
+                        onClick={() => { setViewMode('cards'); setSelectedNodeId(undefined); }}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                            viewMode === 'cards'
+                                ? "bg-white text-gray-900 shadow-sm"
+                                : "text-gray-500 hover:text-gray-700"
+                        )}
+                    >
+                        <LayoutList className="w-4 h-4" /> Cards
+                    </button>
                 </div>
 
                 {/* Content Area - Mutually Exclusive Views */}
@@ -185,6 +216,9 @@ export default function DeckDetail() {
                                         setViewMode('cards'); // Auto-switch to cards view
                                     }}
                                     selectedNodeId={selectedNodeId}
+                                    onGenerateCards={handleGenerateCardsFromNode}
+                                    generatingNodeId={generatingNodeId}
+                                    generatedNodeIds={generatedNodeIds}
                                 />
                             </div>
                         </div>
@@ -299,57 +333,59 @@ export default function DeckDetail() {
             </div>
 
             {/* Add Card Modal */}
-            {isAddModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-                        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                            <h3 className="font-bold text-lg">Add New Card</h3>
-                            <button
-                                onClick={() => setIsAddModalOpen(false)}
-                                className="text-gray-400 hover:text-gray-600"
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        <div className="p-6 space-y-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Front (Question)</label>
-                                <textarea
-                                    value={newFront}
-                                    onChange={(e) => setNewFront(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
-                                    placeholder="e.g. What is the powerhouse of the cell?"
-                                    autoFocus
-                                />
+            {
+                isAddModalOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+                        <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+                            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                                <h3 className="font-bold text-lg">Add New Card</h3>
+                                <button
+                                    onClick={() => setIsAddModalOpen(false)}
+                                    className="text-gray-400 hover:text-gray-600"
+                                >
+                                    ✕
+                                </button>
                             </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Back (Answer)</label>
-                                <textarea
-                                    value={newBack}
-                                    onChange={(e) => setNewBack(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
-                                    placeholder="e.g. Mitochondria"
-                                />
+                            <div className="p-6 space-y-4">
+                                <div className="space-y-2">
+                                    <label className="text-sm font-medium text-gray-700">Front (Question)</label>
+                                    <textarea
+                                        value={newFront}
+                                        onChange={(e) => setNewFront(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
+                                        placeholder="e.g. What is the powerhouse of the cell?"
+                                        autoFocus
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-sm font-medium text-gray-700">Back (Answer)</label>
+                                    <textarea
+                                        value={newBack}
+                                        onChange={(e) => setNewBack(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
+                                        placeholder="e.g. Mitochondria"
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3">
-                            <button
-                                onClick={() => setIsAddModalOpen(false)}
-                                className="px-4 py-2 font-medium text-gray-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-gray-200"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleAddCard}
-                                disabled={!newFront.trim() || !newBack.trim()}
-                                className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:opacity-50 disabled:shadow-none"
-                            >
-                                Add Card
-                            </button>
+                            <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3">
+                                <button
+                                    onClick={() => setIsAddModalOpen(false)}
+                                    className="px-4 py-2 font-medium text-gray-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-gray-200"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleAddCard}
+                                    disabled={!newFront.trim() || !newBack.trim()}
+                                    className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:opacity-50 disabled:shadow-none"
+                                >
+                                    Add Card
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </Layout>
+                )
+            }
+        </Layout >
     );
 }

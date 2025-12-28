@@ -16,6 +16,7 @@ from .models import (
 import math
 from .services.ai import generate_cards, generate_outline, generate_cards_from_outline, GeneratedCard, OutlineNode
 from .services.stats import StatsService
+from .services.card_service import CardService
 
 app = FastAPI(title="Knowledge Flash API")
 
@@ -219,32 +220,11 @@ async def generate_cards_for_outline(
     deck_id: str = Query(..., description="Deck ID to add cards to"),
     session: Session = Depends(get_session)
 ):
-    """Generate flashcards for a specific outline node and save them."""
-    outline = session.get(KnowledgeOutline, outline_id)
-    if not outline:
-        raise HTTPException(status_code=404, detail="Outline not found")
-    
-    generated = await generate_cards_from_outline(outline.title, outline.description)
-    
-    created_cards = []
-    for g in generated:
-        db_card = Card(
-            id=str(uuid4()),
-            deck_id=deck_id,
-            outline_id=outline_id,
-            front=g.front,
-            back=g.back,
-            tags=json.dumps(g.tags, ensure_ascii=False),
-            status="active"
-        )
-        session.add(db_card)
-        created_cards.append(db_card)
-    
-    session.commit()
-    for c in created_cards:
-        session.refresh(c)
-    
-    return created_cards
+    """Generate flashcards for a specific outline node and save them.
+    If cards already exist for this node, they will be replaced.
+    """
+    card_service = CardService(session)
+    return await card_service.regenerate_cards_for_node(outline_id, deck_id)
 
 
 # ============================================
