@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Layers, PlusCircle, Settings } from 'lucide-react';
+import { BookOpen, Layers, PlusCircle, Settings, BarChart3 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 interface LayoutProps {
@@ -12,9 +12,10 @@ export function Layout({ children }: LayoutProps) {
     const path = location.pathname;
 
     const navItems = [
-        { icon: Layers, label: 'Decks', href: '/' },
-        { icon: PlusCircle, label: 'Add', href: '/create' },
-        { icon: Settings, label: 'Settings', href: '/settings' },
+        { icon: Layers, label: '卡组', href: '/' },
+        { icon: PlusCircle, label: '创建', href: '/create' },
+        { icon: BarChart3, label: '统计', href: '/stats' },
+        { icon: Settings, label: '设置', href: '/settings' },
     ];
 
     return (

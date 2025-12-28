@@ -3,10 +3,17 @@ import { Layout } from '../components/layout/Layout';
 import { ArrowRight, Book, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { useEffect } from 'react';
+
 export default function Home() {
     const decks = useStore((state) => state.decks);
     const deleteDeck = useStore((state) => state.deleteDeck);
     const isLoading = useStore((state) => state.isLoading);
+    const fetchDecks = useStore((state) => state.fetchDecks);
+
+    useEffect(() => {
+        fetchDecks();
+    }, [fetchDecks]);
 
     if (isLoading && decks.length === 0) {
         return (

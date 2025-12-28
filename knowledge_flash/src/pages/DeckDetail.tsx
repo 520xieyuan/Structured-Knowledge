@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
@@ -12,6 +12,13 @@ export default function DeckDetail() {
     const deck = useStore((state) => state.decks.find(d => d.id === deckId));
     const allCards = useStore((state) => state.cards);
     const deckCards = allCards.filter(c => c.deckId === deckId);
+    const getDeckCards = useStore((state) => state.getDeckCards);
+
+    useEffect(() => {
+        if (deckId) {
+            getDeckCards(deckId);
+        }
+    }, [deckId, getDeckCards]);
 
     const deleteDeck = useStore((state) => state.deleteDeck);
     const deleteCard = useStore((state) => state.deleteCard);

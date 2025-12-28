@@ -5,6 +5,7 @@ export interface Card {
     back: string;
     status: 'draft' | 'active' | 'suspended';
     tags: string[];
+    outlineId?: string; // Link to knowledge outline node
 
     // SRS Data
     interval: number;
@@ -31,18 +32,31 @@ export interface ReviewLog {
     reviewedAt: number;
 }
 
-export type AIProvider = 'openai' | 'gemini' | 'custom';
-
-export interface AISettings {
-    provider: AIProvider;
-    apiKey: string;
-    baseUrl?: string;
-    modelName?: string;
-    language: 'zh' | 'en';
-}
-
 export interface GeneratedCard {
     front: string;
     back: string;
     tags: string[];
 }
+
+// Knowledge Outline - Tree structure
+export interface OutlineNode {
+    id?: string;
+    parentId?: string | null;
+    title: string;
+    description: string;
+    level?: number;
+    order?: number;
+    cardCount?: number;
+    children?: OutlineNode[];
+}
+
+// Learning Statistics
+export interface LearningStats {
+    todayReviewed: number;
+    weeklyReviewed: number;
+    streak: number;
+    masteryRate: number;  // 0-100%
+    totalCards: number;
+    dueToday: number;
+}
+

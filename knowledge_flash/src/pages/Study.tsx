@@ -6,6 +6,7 @@ import { FlashcardView } from '../components/learn/FlashcardView';
 import { SRSControls } from '../components/learn/SRSControls';
 import { Layout } from '../components/layout/Layout';
 import { ArrowLeft, CheckCircle } from 'lucide-react';
+import { api } from '../lib/api';
 
 export default function Study() {
     const { deckId } = useParams<{ deckId: string }>();
@@ -25,17 +26,14 @@ export default function Study() {
         return allCards.filter(c => c.status === 'active' && c.nextReviewDate <= now);
     }, [allCards]);
 
-    const [currentIndex, setCurrentIndex] = useState(0);
+
     const [isFlipped, setIsFlipped] = useState(false);
     const [sessionStats, setSessionStats] = useState({ reviewed: 0 });
 
-    const currentCard = dueCards[currentIndex];
-    // Calculate Progress
-    const progress = dueCards.length > 0
-        ? Math.round(((currentIndex) / dueCards.length) * 100)
-        : 100;
+    // Use dueCards[0] since the list shrinks as cards are reviewed
+    const currentCard = dueCards[0];
 
-    const handleRate = (rating: Rating) => {
+    const handleRate = async (rating: Rating) => {
         if (!currentCard) return;
 
         // Calculate new SRS data
@@ -48,6 +46,10 @@ export default function Study() {
 
         // Save to store
         saveReview(currentCard.id, result);
+
+        // Record review for statistics (fire and forget)
+        api.recordReview(currentCard.id, rating).catch(console.error);
+
         setSessionStats(prev => ({ reviewed: prev.reviewed + 1 }));
 
         // Move to next card

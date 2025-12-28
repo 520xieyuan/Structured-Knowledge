@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, create_engine, Session
-from .models import * # Import models so SQLModel knows about them
+from .models import *  # Import all models so SQLModel knows about them
 import os
 
 DATABASE_URL = os.getenv("DATABASE_URL")

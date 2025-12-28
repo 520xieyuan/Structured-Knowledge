@@ -1,49 +1,63 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
-from typing import List
+from typing import List, Optional
 from uuid import uuid4
+import json
 
 from .database import init_db, get_session
-from .models import Deck, DeckCreate, DeckRead, Card, CardCreate, CardRead
-from .services.ai import generate_cards, GeneratedCard
+from .models import (
+    Deck, DeckCreate, DeckRead,
+    Card, CardCreate, CardRead,
+    KnowledgeOutline, KnowledgeOutlineCreate, KnowledgeOutlineRead,
+    ReviewLog, ReviewLogCreate, ReviewLogRead
+)
+from .services.ai import generate_cards, generate_outline, generate_cards_from_outline, GeneratedCard, OutlineNode
+from .services.stats import StatsService
 
 app = FastAPI(title="Knowledge Flash API")
 
-# CORS (Allow Frontend to connect)
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, restrict to frontend URL
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
 @app.on_event("startup")
 def on_startup():
-    init_db() # Initializes Tables
+    init_db()
 
-# --- Decks ---
+
+# ============================================
+# Decks
+# ============================================
+
 @app.post("/api/decks", response_model=DeckRead)
 def create_deck(deck: DeckCreate, session: Session = Depends(get_session)):
-    db_deck = Deck.from_orm(deck)
+    db_deck = Deck.model_validate(deck)
     db_deck.id = str(uuid4())
     session.add(db_deck)
     session.commit()
     session.refresh(db_deck)
-    response = DeckRead.from_orm(db_deck)
+    response = DeckRead.model_validate(db_deck)
     response.total_cards = 0
     return response
+
 
 @app.get("/api/decks", response_model=List[DeckRead])
 def read_decks(session: Session = Depends(get_session)):
     decks = session.exec(select(Deck)).all()
     results = []
     for d in decks:
-        d_read = DeckRead.from_orm(d)
+        d_read = DeckRead.model_validate(d)
         d_read.total_cards = len(d.cards)
         results.append(d_read)
     return results
+
 
 @app.delete("/api/decks/{deck_id}")
 def delete_deck(deck_id: str, session: Session = Depends(get_session)):
@@ -54,20 +68,26 @@ def delete_deck(deck_id: str, session: Session = Depends(get_session)):
     session.commit()
     return {"ok": True}
 
-# --- Cards ---
+
+# ============================================
+# Cards
+# ============================================
+
 @app.get("/api/decks/{deck_id}/cards", response_model=List[CardRead])
 def read_cards(deck_id: str, session: Session = Depends(get_session)):
     cards = session.exec(select(Card).where(Card.deck_id == deck_id)).all()
     return cards
 
+
 @app.post("/api/cards", response_model=CardRead)
 def create_card(card: CardCreate, session: Session = Depends(get_session)):
-    db_card = Card.from_orm(card)
+    db_card = Card.model_validate(card)
     db_card.id = str(uuid4())
     session.add(db_card)
     session.commit()
     session.refresh(db_card)
     return db_card
+
 
 @app.patch("/api/cards/{card_id}")
 def update_card(card_id: str, card_update: dict, session: Session = Depends(get_session)):
@@ -75,14 +95,14 @@ def update_card(card_id: str, card_update: dict, session: Session = Depends(get_
     if not db_card:
         raise HTTPException(status_code=404, detail="Card not found")
     
-    card_data = card_update
-    for key, value in card_data.items():
+    for key, value in card_update.items():
         setattr(db_card, key, value)
     
     session.add(db_card)
     session.commit()
     session.refresh(db_card)
     return db_card
+
 
 @app.delete("/api/cards/{card_id}")
 def delete_card(card_id: str, session: Session = Depends(get_session)):
@@ -93,8 +113,157 @@ def delete_card(card_id: str, session: Session = Depends(get_session)):
     session.commit()
     return {"ok": True}
 
-# --- AI ---
+
+# ============================================
+# Knowledge Outline
+# ============================================
+
+@app.get("/api/decks/{deck_id}/outline", response_model=List[KnowledgeOutlineRead])
+def get_deck_outline(deck_id: str, session: Session = Depends(get_session)):
+    """Get all outline nodes for a deck, ordered by level and order."""
+    outlines = session.exec(
+        select(KnowledgeOutline)
+        .where(KnowledgeOutline.deck_id == deck_id)
+        .order_by(KnowledgeOutline.level, KnowledgeOutline.order)
+    ).all()
+    
+    results = []
+    for o in outlines:
+        o_read = KnowledgeOutlineRead.model_validate(o)
+        # Count cards linked to this outline node
+        card_count = session.exec(
+            select(Card).where(Card.outline_id == o.id)
+        ).all()
+        o_read.card_count = len(card_count)
+        results.append(o_read)
+    return results
+
+
+@app.post("/api/outline", response_model=KnowledgeOutlineRead)
+def create_outline_node(outline: KnowledgeOutlineCreate, session: Session = Depends(get_session)):
+    """Create a single outline node."""
+    db_outline = KnowledgeOutline.model_validate(outline)
+    db_outline.id = str(uuid4())
+    session.add(db_outline)
+    session.commit()
+    session.refresh(db_outline)
+    result = KnowledgeOutlineRead.model_validate(db_outline)
+    result.card_count = 0
+    return result
+
+
+@app.delete("/api/outline/{outline_id}")
+def delete_outline_node(outline_id: str, session: Session = Depends(get_session)):
+    """Delete an outline node."""
+    outline = session.get(KnowledgeOutline, outline_id)
+    if not outline:
+        raise HTTPException(status_code=404, detail="Outline not found")
+    session.delete(outline)
+    session.commit()
+    return {"ok": True}
+
+
+@app.post("/api/outline/{outline_id}/generate-cards", response_model=List[CardRead])
+async def generate_cards_for_outline(
+    outline_id: str,
+    deck_id: str = Query(..., description="Deck ID to add cards to"),
+    session: Session = Depends(get_session)
+):
+    """Generate flashcards for a specific outline node and save them."""
+    outline = session.get(KnowledgeOutline, outline_id)
+    if not outline:
+        raise HTTPException(status_code=404, detail="Outline not found")
+    
+    generated = await generate_cards_from_outline(outline.title, outline.description)
+    
+    created_cards = []
+    for g in generated:
+        db_card = Card(
+            id=str(uuid4()),
+            deck_id=deck_id,
+            outline_id=outline_id,
+            front=g.front,
+            back=g.back,
+            tags=json.dumps(g.tags, ensure_ascii=False),
+            status="active"
+        )
+        session.add(db_card)
+        created_cards.append(db_card)
+    
+    session.commit()
+    for c in created_cards:
+        session.refresh(c)
+    
+    return created_cards
+
+
+# ============================================
+# AI Generation
+# ============================================
+
 @app.post("/api/ai/generate", response_model=List[GeneratedCard])
 async def ai_generate(topic: str):
-    """Generate flashcards. AI settings are configured in backend/config.yaml"""
+    """Generate flashcards directly (legacy). AI settings from backend/config.yaml"""
     return await generate_cards(topic)
+
+
+@app.post("/api/ai/outline", response_model=OutlineNode)
+async def ai_generate_outline(topic: str):
+    """Generate a structured knowledge outline for the topic."""
+    return await generate_outline(topic)
+
+
+@app.post("/api/ai/outline/save")
+def save_outline_tree(
+    deck_id: str,
+    outline: OutlineNode,
+    session: Session = Depends(get_session)
+):
+    """
+    Save an AI-generated outline tree to the database.
+    Recursively saves all nodes with proper parent-child relationships.
+    """
+    def save_node(node: OutlineNode, parent_id: Optional[str], level: int, order: int) -> str:
+        db_node = KnowledgeOutline(
+            id=str(uuid4()),
+            deck_id=deck_id,
+            parent_id=parent_id,
+            title=node.title,
+            description=node.description,
+            level=level,
+            order=order
+        )
+        session.add(db_node)
+        
+        # Recursively save children
+        for i, child in enumerate(node.children):
+            save_node(child, db_node.id, level + 1, i)
+        
+        return db_node.id
+    
+    root_id = save_node(outline, None, 0, 0)
+    session.commit()
+    
+    return {"ok": True, "rootId": root_id}
+
+
+# ============================================
+# Review Logs & Statistics
+# ============================================
+
+@app.post("/api/review-logs", response_model=ReviewLogRead)
+def create_review_log(log: ReviewLogCreate, session: Session = Depends(get_session)):
+    """Record a card review for statistics."""
+    db_log = ReviewLog.model_validate(log)
+    db_log.id = str(uuid4())
+    session.add(db_log)
+    session.commit()
+    session.refresh(db_log)
+    return db_log
+
+
+@app.get("/api/stats")
+def get_stats(session: Session = Depends(get_session)):
+    """Get learning statistics."""
+    stats_service = StatsService(session)
+    return stats_service.get_all_stats()

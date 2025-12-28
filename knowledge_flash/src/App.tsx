@@ -6,6 +6,7 @@ import Study from './pages/Study';
 import Create from './pages/Create';
 import Settings from './pages/Settings';
 import DeckDetail from './pages/DeckDetail';
+import Stats from './pages/Stats';
 
 function App() {
   const fetchDecks = useStore(state => state.fetchDecks);
@@ -21,11 +22,12 @@ function App() {
         <Route path="/deck/:deckId" element={<DeckDetail />} />
         <Route path="/deck/:deckId/study" element={<Study />} />
         <Route path="/create" element={<Create />} />
+        <Route path="/stats" element={<Stats />} />
         <Route path="/settings" element={<Settings />} />
-        {/* Placeholders for future routes */}
       </Routes>
     </Router>
   );
 }
 
 export default App;
+
