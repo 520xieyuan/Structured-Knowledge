@@ -64,22 +64,26 @@ export default function Study() {
             currentCard.interval
         );
 
+        // Calculate nextReviewDate (interval is in days)
+        const nextReviewDate = Date.now() + (result.interval * 24 * 60 * 60 * 1000);
+
         // Save to store (global state)
         saveReview(currentCard.id, result);
-
-        // Save to local state to remove from 'due' list immediately
-        setStudyCards(prev => prev.map(c =>
-            c.id === currentCard.id
-                ? { ...c, ...result } // Updating review data pushes it out of dueCards (nextReviewDate > now)
-                : c
-        ));
 
         // Record review for statistics (fire and forget)
         api.recordReview(currentCard.id, rating).catch(console.error);
 
         setSessionStats(prev => ({ reviewed: prev.reviewed + 1 }));
 
+        // Reset flip state
         setIsFlipped(false);
+
+        // Update local state - with key prop on FlashcardView, component remounts cleanly
+        setStudyCards(prev => prev.map(c =>
+            c.id === currentCard.id
+                ? { ...c, ...result, nextReviewDate }
+                : c
+        ));
     };
 
     if (!deckId) return <Layout><div>Deck not found</div></Layout>;
@@ -138,6 +142,7 @@ export default function Study() {
             {/* Main Card Area */}
             <main className="flex-1 max-w-md mx-auto w-full p-6 flex flex-col justify-center">
                 <FlashcardView
+                    key={activeCard.id}
                     front={activeCard.front}
                     back={activeCard.back}
                     isFlipped={isFlipped}

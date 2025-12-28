@@ -53,8 +53,18 @@ class CardService:
         if not outline:
             raise HTTPException(status_code=404, detail="Outline node not found")
 
-        # 2. Atomic Transaction: Delete old cards
-        # We delete all cards associated with this outline_id
+        # 2. Get existing card IDs for this outline node
+        existing_cards = self.session.exec(
+            select(Card.id).where(Card.outline_id == outline_id)
+        ).all()
+        
+        # 3. Delete related review_log records first (to avoid foreign key constraint)
+        if existing_cards:
+            from ..models import ReviewLog
+            statement = delete(ReviewLog).where(ReviewLog.card_id.in_(existing_cards))
+            self.session.exec(statement)
+        
+        # 4. Atomic Transaction: Delete old cards
         statement = delete(Card).where(Card.outline_id == outline_id)
         self.session.exec(statement)
         
