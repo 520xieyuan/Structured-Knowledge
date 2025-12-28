@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../store/useStore';
 import { calculateSRS, type Rating } from '../lib/srs';
 import { FlashcardView } from '../components/learn/FlashcardView';
@@ -10,6 +11,7 @@ import { api } from '../lib/api';
 import type { Card } from '../types';
 
 export default function Study() {
+    const { t } = useTranslation();
     const { deckId } = useParams<{ deckId: string }>();
     const [searchParams] = useSearchParams();
     const outlineId = searchParams.get('outlineId');
@@ -86,7 +88,7 @@ export default function Study() {
         ));
     };
 
-    if (!deckId) return <Layout><div>Deck not found</div></Layout>;
+    if (!deckId) return <Layout><div>{t('study.deckNotFound')}</div></Layout>;
 
     if (isLoading) {
         return (
@@ -100,21 +102,22 @@ export default function Study() {
 
     // Completion State
     if (!currentCard) {
+        const scopeText = outlineId ? t('study.scopeInSection') : t('study.scopeToday');
         return (
             <Layout>
                 <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
                     <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-4">
                         <CheckCircle className="w-10 h-10" />
                     </div>
-                    <h2 className="text-3xl font-bold text-gray-900">Session Complete!</h2>
+                    <h2 className="text-3xl font-bold text-gray-900">{t('study.sessionComplete')}</h2>
                     <p className="text-gray-500 max-w-xs mx-auto">
-                        You've reviewed {sessionStats.reviewed} cards {outlineId ? 'in this section' : 'today'}. Keep up the momentum!
+                        {t('study.sessionCompleteDesc', { count: sessionStats.reviewed, scope: scopeText })}
                     </p>
                     <Link
                         to={`/deck/${deckId}`}
                         className="inline-flex items-center justify-center px-8 py-3 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
                     >
-                        Back to Deck
+                        {t('study.backToDeck')}
                     </Link>
                 </div>
             </Layout>
@@ -132,9 +135,9 @@ export default function Study() {
                     <ArrowLeft className="w-6 h-6" />
                 </Link>
                 <div className="flex flex-col items-center">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Studying</span>
+                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{t('study.studying')}</span>
                     {/* Progress bar is tricky with dynamic list, using reviewed count instead */}
-                    <span className="text-xs font-medium text-indigo-600 mt-1">{sessionStats.reviewed} reviewed</span>
+                    <span className="text-xs font-medium text-indigo-600 mt-1">{sessionStats.reviewed} {t('study.reviewed')}</span>
                 </div>
                 <div className="w-8" />
             </header>
@@ -156,7 +159,7 @@ export default function Study() {
 
                 {!isFlipped && (
                     <div className="text-center mt-8 text-gray-400 text-sm animate-pulse">
-                        Tap card to see answer
+                        {t('study.tapToFlip')}
                     </div>
                 )}
             </main>

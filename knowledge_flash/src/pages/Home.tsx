@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
 import { Pagination } from '../components/common/Pagination';
@@ -7,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
 
 export default function Home() {
+    const { t } = useTranslation();
     const { items: decks, page, totalPages } = useStore((state) => state.decksData);
     const deleteDeck = useStore((state) => state.deleteDeck);
     const isLoading = useStore((state) => state.isLoading);
@@ -37,7 +39,7 @@ export default function Home() {
         <Layout>
             <div className="space-y-6">
                 <section>
-                    <h2 className="text-2xl font-bold text-gray-800 mb-4">My Decks</h2>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-4">{t('home.title')}</h2>
                     <div className="space-y-3">
                         {decks.map((deck) => (
                             <Link
@@ -60,23 +62,23 @@ export default function Home() {
                                 </div>
 
                                 <div className="mt-4 flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
-                                    <span>{deck.totalCards || 0} Cards</span>
+                                    <span>{deck.totalCards || 0} {t('home.cards')}</span>
                                     <div className="flex items-center gap-4">
                                         <button
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
-                                                if (window.confirm(`Delete "${deck.title}"? This cannot be undone.`)) {
+                                                if (window.confirm(t('home.deleteConfirm', { title: deck.title }))) {
                                                     deleteDeck(deck.id);
                                                 }
                                             }}
                                             className="p-2 -m-2 text-gray-400 hover:text-red-500 transition-colors z-20"
-                                            title="Delete Deck"
+                                            title={t('home.deleteDeck')}
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
                                         <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform text-indigo-600 opacity-0 group-hover:opacity-100">
-                                            View Deck <ArrowRight className="w-3 h-3" />
+                                            {t('home.viewDeck')} <ArrowRight className="w-3 h-3" />
                                         </span>
                                     </div>
                                 </div>
@@ -90,9 +92,9 @@ export default function Home() {
                         <div className="bg-gray-50 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4">
                             <Book className="w-8 h-8 text-gray-400" />
                         </div>
-                        <h3 className="text-lg font-medium text-gray-900">No decks yet</h3>
+                        <h3 className="text-lg font-medium text-gray-900">{t('home.emptyTitle')}</h3>
                         <p className="text-sm text-gray-500 mt-1">
-                            Create your first deck to start learning.
+                            {t('home.emptyDesc')}
                         </p>
                     </div>
                 )}

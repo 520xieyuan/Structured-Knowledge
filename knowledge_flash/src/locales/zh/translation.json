@@ -1,0 +1,157 @@
+{
+    "app": {
+        "title": "Knowledge Flash"
+    },
+    "nav": {
+        "decks": "卡组",
+        "create": "创建",
+        "stats": "统计",
+        "settings": "设置"
+    },
+    "home": {
+        "title": "我的卡组",
+        "cards": "张卡片",
+        "viewDeck": "查看卡组",
+        "deleteDeck": "删除卡组",
+        "deleteConfirm": "删除 \"{{title}}\"？此操作不可撤销。",
+        "emptyTitle": "还没有卡组",
+        "emptyDesc": "创建你的第一个卡组，开始学习吧。"
+    },
+    "create": {
+        "header": "你想学什么？",
+        "subheader": "输入一个主题，AI 将为你构建知识框架",
+        "modeOutline": "知识大纲",
+        "modeDirect": "直接生成卡片",
+        "placeholder": {
+            "outline": "例如：Python 编程基础、三国历史...",
+            "direct": "例如：React Hooks、光合作用..."
+        },
+        "generate": "生成",
+        "generating": "生成中...",
+        "tryTopics": "试试:",
+        "outlinePreview": "知识大纲预览",
+        "outlineHint": "确认大纲后，点击各节点生成闪卡",
+        "saveOutline": "保存大纲",
+        "reviewCards": "审核卡片",
+        "selected": "已选",
+        "front": "正面",
+        "back": "背面",
+        "cancel": "取消",
+        "createDeck": "创建卡组",
+        "viewDeck": "查看卡组",
+        "goBack": "返回",
+        "error": {
+            "generateOutline": "生成大纲失败，请重试",
+            "createDeck": "创建卡组失败",
+            "saveOutline": "保存大纲失败",
+            "generateCards": "生成卡片失败"
+        }
+    },
+    "deckDetail": {
+        "backToDecks": "返回卡组列表",
+        "cards": "张卡片",
+        "deleteDeck": "删除卡组",
+        "studyNow": "开始学习",
+        "studyScope": "范围学习",
+        "outline": "大纲",
+        "cardsList": "卡片",
+        "knowledgeGraph": "知识图谱",
+        "selectTopicHint": "选择一个主题来筛选卡片并开始专注学习。",
+        "scopedCards": "筛选卡片",
+        "allCards": "全部卡片",
+        "clearScope": "清除筛选",
+        "addCard": "添加卡片",
+        "addNewCard": "添加新卡片",
+        "noCards": "暂无卡片",
+        "noCardsHint": {
+            "scoped": "该主题暂无卡片，正在为此部分生成卡片...",
+            "default": "此卡组为空，开始添加一些卡片吧！"
+        },
+        "createFirstCard": "创建第一张卡片",
+        "question": "问题",
+        "answer": "答案",
+        "reviewNow": "立即复习",
+        "frontQuestion": "正面（问题）",
+        "backAnswer": "背面（答案）",
+        "frontPlaceholder": "例如：细胞的发电站是什么？",
+        "backPlaceholder": "例如：线粒体",
+        "cancel": "取消",
+        "deleteCardConfirm": "删除这张卡片？",
+        "deckNotFound": "未找到卡组",
+        "goHome": "返回首页",
+        "failed": "生成卡片失败，请重试。"
+    },
+    "study": {
+        "deckNotFound": "未找到卡组",
+        "studying": "学习中",
+        "reviewed": "已复习",
+        "sessionComplete": "学习完成！",
+        "sessionCompleteDesc": "你{{scope}}复习了 {{count}} 张卡片。继续保持！",
+        "scopeInSection": "在此部分",
+        "scopeToday": "今天",
+        "backToDeck": "返回卡组",
+        "tapToFlip": "点击卡片查看答案"
+    },
+    "flashcard": {
+        "question": "问题",
+        "answer": "答案",
+        "tapToFlip": "点击翻转"
+    },
+    "srs": {
+        "again": "重来",
+        "hard": "困难",
+        "good": "良好",
+        "easy": "简单"
+    },
+    "stats": {
+        "title": "学习统计",
+        "subtitle": "追踪你的学习进度，保持学习动力",
+        "todayReviewed": "今日复习",
+        "weeklyReviewed": "本周复习",
+        "streak": "连续学习",
+        "masteryRate": "掌握率",
+        "totalCards": "总卡片数",
+        "dueToday": "待复习",
+        "unit": {
+            "cards": "张",
+            "days": "天"
+        },
+        "streakMessage": {
+            "high": "太棒了！你已经养成了稳定的学习习惯！",
+            "medium": "继续保持，距离养成习惯更近一步！",
+            "low": "每天坚持一点，积少成多！"
+        },
+        "empty": {
+            "title": "还没有学习记录",
+            "desc": "创建一些卡片开始你的学习之旅吧！"
+        },
+        "loadError": "加载统计数据失败"
+    },
+    "settings": {
+        "title": "设置",
+        "subtitle": "应用偏好设置",
+        "language": "语言",
+        "languageHint": "选择你的首选语言",
+        "languages": {
+            "en": "English",
+            "zh": "中文"
+        }
+    },
+    "pagination": {
+        "page": "第 {{current}} 页，共 {{total}} 页"
+    },
+    "outline": {
+        "generate": "生成",
+        "generating": "生成中...",
+        "regenerate": "重新生成",
+        "cardCount": "{{count}} 张"
+    },
+    "common": {
+        "loading": "加载中...",
+        "error": "错误",
+        "confirm": "确认",
+        "cancel": "取消",
+        "save": "保存",
+        "delete": "删除"
+    }
+}

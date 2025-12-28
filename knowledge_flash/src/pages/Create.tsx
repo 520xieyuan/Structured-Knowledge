@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Layout } from '../components/layout/Layout';
 import { api } from '../lib/api';
 import type { GeneratedCard, OutlineNode } from '../types';
@@ -14,6 +15,7 @@ type Step = 'input' | 'outline-preview' | 'cards-review';
 import { rebuildOutlineTree } from '../lib/tree-utils';
 
 export default function Create() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const addDeck = useStore((state) => state.addDeck);
     const addCard = useStore((state) => state.addCard);
@@ -47,7 +49,7 @@ export default function Create() {
             setStep('outline-preview');
         } catch (e) {
             console.error(e);
-            alert('生成大纲失败，请重试');
+            alert(t('create.error.generateOutline'));
         } finally {
             setIsGenerating(false);
         }
@@ -69,7 +71,7 @@ export default function Create() {
 
 
             if (!deckId) {
-                alert('创建卡组失败');
+                alert(t('create.error.createDeck'));
                 return;
             }
 
@@ -87,7 +89,7 @@ export default function Create() {
             }
         } catch (e) {
             console.error(e);
-            alert('保存大纲失败');
+            alert(t('create.error.saveOutline'));
         } finally {
             setIsGenerating(false);
         }
@@ -102,7 +104,7 @@ export default function Create() {
             setGeneratedNodeIds(prev => new Set([...prev, node.id!]));
         } catch (e) {
             console.error(e);
-            alert('生成卡片失败');
+            alert(t('create.error.generateCards'));
         } finally {
             setGeneratingNodeId(undefined);
         }
@@ -119,7 +121,7 @@ export default function Create() {
             setStep('cards-review');
         } catch (e) {
             console.error(e);
-            alert('生成失败，请重试');
+            alert(t('create.error.generateOutline'));
         } finally {
             setIsGenerating(false);
         }
@@ -138,7 +140,7 @@ export default function Create() {
         const targetDeckId = newDeck?.id;
 
         if (!targetDeckId) {
-            alert('创建卡组失败');
+            alert(t('create.error.createDeck'));
             return;
         }
 
@@ -166,8 +168,8 @@ export default function Create() {
                             <div className="w-16 h-16 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-2xl mx-auto flex items-center justify-center shadow-xl shadow-indigo-200">
                                 <Sparkles className="w-8 h-8 text-white" />
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-900">你想学什么？</h2>
-                            <p className="text-gray-500">输入一个主题，AI 将为你构建知识框架</p>
+                            <h2 className="text-2xl font-bold text-gray-900">{t('create.header')}</h2>
+                            <p className="text-gray-500">{t('create.subheader')}</p>
                         </div>
 
                         {/* Mode Selector */}
@@ -182,7 +184,7 @@ export default function Create() {
                                 )}
                             >
                                 <Network className="w-4 h-4" />
-                                知识大纲
+                                {t('create.modeOutline')}
                             </button>
                             <button
                                 onClick={() => setMode('direct')}
@@ -194,7 +196,7 @@ export default function Create() {
                                 )}
                             >
                                 <FileStack className="w-4 h-4" />
-                                直接生成卡片
+                                {t('create.modeDirect')}
                             </button>
                         </div>
 
@@ -204,7 +206,7 @@ export default function Create() {
                                 type="text"
                                 value={topic}
                                 onChange={(e) => setTopic(e.target.value)}
-                                placeholder={mode === 'outline' ? "例如：Python 编程基础、三国历史..." : "例如：React Hooks、光合作用..."}
+                                placeholder={mode === 'outline' ? t('create.placeholder.outline') : t('create.placeholder.direct')}
                                 className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 outline-none text-lg shadow-sm transition-all"
                                 onKeyDown={(e) => e.key === 'Enter' && (mode === 'outline' ? handleGenerateOutline() : handleGenerateDirect())}
                             />
@@ -214,13 +216,13 @@ export default function Create() {
                                 className="absolute right-2 top-2 bottom-2 bg-indigo-600 text-white px-4 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                             >
                                 {isGenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-                                {isGenerating ? '生成中...' : '生成'}
+                                {isGenerating ? t('create.generating') : t('create.generate')}
                             </button>
                         </div>
 
                         {/* Quick Topics */}
                         <div className="flex flex-wrap gap-2 justify-center text-xs text-gray-400">
-                            <span>试试:</span>
+                            <span>{t('create.tryTopics')}</span>
                             <button onClick={() => setTopic("Python 编程基础")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">Python 编程基础</button>
                             <button onClick={() => setTopic("机器学习入门")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">机器学习入门</button>
                             <button onClick={() => setTopic("唐朝历史")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">唐朝历史</button>
@@ -233,8 +235,8 @@ export default function Create() {
                     <div className="space-y-6 animate-in slide-in-from-right duration-300">
                         <header className="flex justify-between items-center">
                             <div>
-                                <h2 className="font-bold text-xl">知识大纲预览</h2>
-                                <p className="text-gray-500 text-sm">确认大纲后，点击各节点生成闪卡</p>
+                                <h2 className="font-bold text-xl">{t('create.outlinePreview')}</h2>
+                                <p className="text-gray-500 text-sm">{t('create.outlineHint')}</p>
                             </div>
                             {!savedDeckId && (
                                 <button
@@ -243,7 +245,7 @@ export default function Create() {
                                     className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2"
                                 >
                                     {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                                    保存大纲
+                                    {t('create.saveOutline')}
                                 </button>
                             )}
                         </header>
@@ -261,13 +263,13 @@ export default function Create() {
                                     onClick={() => setStep('input')}
                                     className="flex-1 py-3 px-4 rounded-xl border border-gray-200 font-medium text-gray-600 hover:bg-gray-50"
                                 >
-                                    返回
+                                    {t('create.goBack')}
                                 </button>
                                 <button
                                     onClick={() => navigate(`/deck/${savedDeckId}`)}
                                     className="flex-[2] py-3 px-4 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-200"
                                 >
-                                    查看卡组
+                                    {t('create.viewDeck')}
                                 </button>
                             </div>
                         )}
@@ -278,8 +280,8 @@ export default function Create() {
                 {step === 'cards-review' && (
                     <div className="space-y-4 animate-in slide-in-from-right duration-300 pb-32">
                         <header className="flex justify-between items-center py-2">
-                            <h2 className="font-bold text-lg">审核卡片</h2>
-                            <span className="text-sm text-indigo-600 font-medium">{selectedIndices.size} 已选</span>
+                            <h2 className="font-bold text-lg">{t('create.reviewCards')}</h2>
+                            <span className="text-sm text-indigo-600 font-medium">{selectedIndices.size} {t('create.selected')}</span>
                         </header>
 
                         {drafts.map((card, idx) => {
@@ -296,12 +298,12 @@ export default function Create() {
                                     )}
                                 >
                                     <div className="flex justify-between items-start mb-2">
-                                        <span className="text-xs font-bold text-gray-400 uppercase">正面</span>
+                                        <span className="text-xs font-bold text-gray-400 uppercase">{t('create.front')}</span>
                                         {isSelected ? <Check className="w-5 h-5 text-indigo-600" /> : <Plus className="w-5 h-5 text-gray-300" />}
                                     </div>
                                     <p className="font-medium text-gray-900 mb-4">{card.front}</p>
                                     <div className="w-full h-px bg-gray-200/50 mb-4" />
-                                    <span className="text-xs font-bold text-gray-400 uppercase block mb-1">背面</span>
+                                    <span className="text-xs font-bold text-gray-400 uppercase block mb-1">{t('create.back')}</span>
                                     <p className="text-gray-600 text-sm">{card.back}</p>
                                 </div>
                             );
@@ -312,7 +314,7 @@ export default function Create() {
                                 onClick={() => setStep('input')}
                                 className="flex-1 py-3 px-4 rounded-xl border border-gray-200 font-medium text-gray-600 hover:bg-gray-50"
                             >
-                                取消
+                                {t('create.cancel')}
                             </button>
                             <button
                                 onClick={handleSaveDirect}
@@ -320,7 +322,7 @@ export default function Create() {
                                 className="flex-[2] py-3 px-4 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-2"
                             >
                                 <Save className="w-5 h-5" />
-                                创建卡组 ({selectedIndices.size})
+                                {t('create.createDeck')} ({selectedIndices.size})
                             </button>
                         </div>
                     </div>

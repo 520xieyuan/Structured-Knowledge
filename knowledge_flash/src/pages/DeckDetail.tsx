@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
 import { ArrowLeft, Book, Trash2, Plus, Play, LayoutList, Network } from 'lucide-react';
@@ -11,6 +12,7 @@ import { rebuildOutlineTree } from '../lib/tree-utils';
 import type { OutlineNode } from '../types';
 
 export default function DeckDetail() {
+    const { t } = useTranslation();
     const { deckId } = useParams<{ deckId: string }>();
     const navigate = useNavigate();
 
@@ -64,15 +66,15 @@ export default function DeckDetail() {
         return (
             <Layout>
                 <div className="text-center py-12">
-                    <h2 className="text-xl font-bold text-gray-900">Deck not found</h2>
-                    <Link to="/" className="text-indigo-600 hover:underline mt-2 inline-block">Go Home</Link>
+                    <h2 className="text-xl font-bold text-gray-900">{t('deckDetail.deckNotFound')}</h2>
+                    <Link to="/" className="text-indigo-600 hover:underline mt-2 inline-block">{t('deckDetail.goHome')}</Link>
                 </div>
             </Layout>
         );
     }
 
     const handleDeleteDeck = () => {
-        if (window.confirm(`Delete "${deck.title}"? This cannot be undone.`)) {
+        if (window.confirm(t('home.deleteConfirm', { title: deck.title }))) {
             deleteDeck(deck.id);
             navigate('/');
         }
@@ -116,7 +118,7 @@ export default function DeckDetail() {
 
         } catch (error) {
             console.error('Failed to generate cards:', error);
-            alert('Failed to generate cards. Please try again.');
+            alert(t('deckDetail.failed'));
         } finally {
             setGeneratingNodeId(undefined);
         }
@@ -128,7 +130,7 @@ export default function DeckDetail() {
                 {/* Header */}
                 <header className="space-y-4">
                     <Link to="/" className="inline-flex items-center text-gray-400 hover:text-gray-600 transition-colors">
-                        <ArrowLeft className="w-4 h-4 mr-1" /> Back to Decks
+                        <ArrowLeft className="w-4 h-4 mr-1" /> {t('deckDetail.backToDecks')}
                     </Link>
 
                     <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -137,7 +139,7 @@ export default function DeckDetail() {
                             <p className="text-gray-500 mt-1">{deck.description}</p>
                             <div className="flex items-center gap-4 mt-3 text-sm text-gray-400">
                                 <span className="flex items-center gap-1">
-                                    <Book className="w-4 h-4" /> {deck.totalCards} Cards
+                                    <Book className="w-4 h-4" /> {deck.totalCards} {t('deckDetail.cards')}
                                 </span>
                             </div>
                         </div>
@@ -146,7 +148,7 @@ export default function DeckDetail() {
                             <button
                                 onClick={handleDeleteDeck}
                                 className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                title="Delete Deck"
+                                title={t('deckDetail.deleteDeck')}
                             >
                                 <Trash2 className="w-5 h-5" />
                             </button>
@@ -161,7 +163,7 @@ export default function DeckDetail() {
                                 onClick={(e) => cards.length === 0 && e.preventDefault()}
                             >
                                 <Play className="w-4 h-4" />
-                                {selectedNodeId ? 'Study Scope' : 'Study Now'}
+                                {selectedNodeId ? t('deckDetail.studyScope') : t('deckDetail.studyNow')}
                             </Link>
                         </div>
                     </div>
@@ -181,7 +183,7 @@ export default function DeckDetail() {
                                     : "text-gray-500 hover:text-gray-700"
                             )}
                         >
-                            <Network className="w-4 h-4" /> Outline
+                            <Network className="w-4 h-4" /> {t('deckDetail.outline')}
                         </button>
                     )}
                     <button
@@ -193,7 +195,7 @@ export default function DeckDetail() {
                                 : "text-gray-500 hover:text-gray-700"
                         )}
                     >
-                        <LayoutList className="w-4 h-4" /> Cards
+                        <LayoutList className="w-4 h-4" /> {t('deckDetail.cardsList')}
                     </button>
                 </div>
 
@@ -204,10 +206,10 @@ export default function DeckDetail() {
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                                 <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                                     <Network className="w-5 h-5 text-indigo-600" />
-                                    Knowledge Graph
+                                    {t('deckDetail.knowledgeGraph')}
                                 </h2>
                                 <p className="text-gray-500 text-sm mb-6">
-                                    Select a topic to filter cards and start a focused study session.
+                                    {t('deckDetail.selectTopicHint')}
                                 </p>
                                 <OutlineTree
                                     outline={outline}
@@ -228,7 +230,7 @@ export default function DeckDetail() {
                             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                                 <div className="flex items-center gap-3">
                                     <h2 className="text-2xl font-bold text-gray-900">
-                                        {selectedNodeId ? 'Scoped Cards' : 'All Cards'}
+                                        {selectedNodeId ? t('deckDetail.scopedCards') : t('deckDetail.allCards')}
                                         <span className="ml-2 text-lg text-gray-400 font-medium">
                                             {totalCardsCount}
                                         </span>
@@ -239,7 +241,7 @@ export default function DeckDetail() {
                                             onClick={() => setSelectedNodeId(undefined)}
                                             className="px-3 py-1 text-xs font-bold text-indigo-600 bg-indigo-50 rounded-full hover:bg-indigo-100 transition-colors flex items-center gap-1"
                                         >
-                                            <ArrowLeft className="w-3 h-3" /> Clear Scope
+                                            <ArrowLeft className="w-3 h-3" /> {t('deckDetail.clearScope')}
                                         </button>
                                     )}
                                 </div>
@@ -249,7 +251,7 @@ export default function DeckDetail() {
                                     className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition-all shadow-lg shadow-gray-200 active:scale-95"
                                 >
                                     <Plus className="w-4 h-4" />
-                                    Add Card
+                                    {t('deckDetail.addCard')}
                                 </button>
                             </div>
 
@@ -259,17 +261,17 @@ export default function DeckDetail() {
                                     <div className="w-20 h-20 bg-gray-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
                                         <Book className="w-10 h-10 text-gray-300" />
                                     </div>
-                                    <h3 className="text-xl font-bold text-gray-900 mb-2">No cards found</h3>
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">{t('deckDetail.noCards')}</h3>
                                     <p className="text-gray-500 max-w-sm mx-auto mb-8 leading-relaxed">
                                         {selectedNodeId
-                                            ? 'This topic is empty. Generating cards specifically for this section...'
-                                            : 'This deck is empty. Start adding some cards to get started!'}
+                                            ? t('deckDetail.noCardsHint.scoped')
+                                            : t('deckDetail.noCardsHint.default')}
                                     </p>
                                     <button
                                         onClick={() => setIsAddModalOpen(true)}
                                         className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white font-bold rounded-2xl hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200"
                                     >
-                                        <Plus className="w-5 h-5" /> Create First Card
+                                        <Plus className="w-5 h-5" /> {t('deckDetail.createFirstCard')}
                                     </button>
                                 </div>
                             ) : (
@@ -280,7 +282,7 @@ export default function DeckDetail() {
                                                 <button
                                                     onClick={(e) => {
                                                         e.preventDefault();
-                                                        if (window.confirm('Delete this card?')) deleteCard(card.id);
+                                                        if (window.confirm(t('deckDetail.deleteCardConfirm'))) deleteCard(card.id);
                                                     }}
                                                     className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
                                                 >
@@ -292,7 +294,7 @@ export default function DeckDetail() {
                                                 <div>
                                                     <div className="flex items-center gap-2 mb-2">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Question</span>
+                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">{t('deckDetail.question')}</span>
                                                     </div>
                                                     <p className="text-lg font-bold text-gray-900 leading-snug">{card.front}</p>
                                                 </div>
@@ -302,7 +304,7 @@ export default function DeckDetail() {
                                                 <div>
                                                     <div className="flex items-center gap-2 mb-2">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Answer</span>
+                                                        <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">{t('deckDetail.answer')}</span>
                                                     </div>
                                                     <p className="text-gray-600 leading-relaxed">{card.back}</p>
                                                 </div>
@@ -314,7 +316,7 @@ export default function DeckDetail() {
                                                     <span className="text-xs font-bold text-gray-600">SRS: {card.easeFactor.toFixed(1)}x</span>
                                                 </div>
                                                 <span className="text-xs font-medium text-gray-400">
-                                                    {new Date(card.nextReviewDate) < new Date() ? 'Review Now' : new Date(card.nextReviewDate).toLocaleDateString()}
+                                                    {new Date(card.nextReviewDate) < new Date() ? t('deckDetail.reviewNow') : new Date(card.nextReviewDate).toLocaleDateString()}
                                                 </span>
                                             </div>
                                         </div>
@@ -338,7 +340,7 @@ export default function DeckDetail() {
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
                         <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
                             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                                <h3 className="font-bold text-lg">Add New Card</h3>
+                                <h3 className="font-bold text-lg">{t('deckDetail.addNewCard')}</h3>
                                 <button
                                     onClick={() => setIsAddModalOpen(false)}
                                     className="text-gray-400 hover:text-gray-600"
@@ -348,22 +350,22 @@ export default function DeckDetail() {
                             </div>
                             <div className="p-6 space-y-4">
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-700">Front (Question)</label>
+                                    <label className="text-sm font-medium text-gray-700">{t('deckDetail.frontQuestion')}</label>
                                     <textarea
                                         value={newFront}
                                         onChange={(e) => setNewFront(e.target.value)}
                                         className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
-                                        placeholder="e.g. What is the powerhouse of the cell?"
+                                        placeholder={t('deckDetail.frontPlaceholder')}
                                         autoFocus
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-700">Back (Answer)</label>
+                                    <label className="text-sm font-medium text-gray-700">{t('deckDetail.backAnswer')}</label>
                                     <textarea
                                         value={newBack}
                                         onChange={(e) => setNewBack(e.target.value)}
                                         className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none h-24"
-                                        placeholder="e.g. Mitochondria"
+                                        placeholder={t('deckDetail.backPlaceholder')}
                                     />
                                 </div>
                             </div>
@@ -372,14 +374,14 @@ export default function DeckDetail() {
                                     onClick={() => setIsAddModalOpen(false)}
                                     className="px-4 py-2 font-medium text-gray-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-gray-200"
                                 >
-                                    Cancel
+                                    {t('deckDetail.cancel')}
                                 </button>
                                 <button
                                     onClick={handleAddCard}
                                     disabled={!newFront.trim() || !newBack.trim()}
                                     className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:opacity-50 disabled:shadow-none"
                                 >
-                                    Add Card
+                                    {t('deckDetail.addCard')}
                                 </button>
                             </div>
                         </div>

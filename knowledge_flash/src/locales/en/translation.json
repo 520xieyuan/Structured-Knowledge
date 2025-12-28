@@ -1,0 +1,157 @@
+{
+    "app": {
+        "title": "Knowledge Flash"
+    },
+    "nav": {
+        "decks": "Decks",
+        "create": "Create",
+        "stats": "Stats",
+        "settings": "Settings"
+    },
+    "home": {
+        "title": "My Decks",
+        "cards": "Cards",
+        "viewDeck": "View Deck",
+        "deleteDeck": "Delete Deck",
+        "deleteConfirm": "Delete \"{{title}}\"? This cannot be undone.",
+        "emptyTitle": "No decks yet",
+        "emptyDesc": "Create your first deck to start learning."
+    },
+    "create": {
+        "header": "What do you want to learn?",
+        "subheader": "Enter a topic, AI will build a knowledge framework for you",
+        "modeOutline": "Knowledge Outline",
+        "modeDirect": "Generate Cards Directly",
+        "placeholder": {
+            "outline": "e.g., Python basics, Three Kingdoms history...",
+            "direct": "e.g., React Hooks, Photosynthesis..."
+        },
+        "generate": "Generate",
+        "generating": "Generating...",
+        "tryTopics": "Try:",
+        "outlinePreview": "Knowledge Outline Preview",
+        "outlineHint": "Confirm the outline, then click nodes to generate flashcards",
+        "saveOutline": "Save Outline",
+        "reviewCards": "Review Cards",
+        "selected": "selected",
+        "front": "Front",
+        "back": "Back",
+        "cancel": "Cancel",
+        "createDeck": "Create Deck",
+        "viewDeck": "View Deck",
+        "goBack": "Back",
+        "error": {
+            "generateOutline": "Failed to generate outline, please try again",
+            "createDeck": "Failed to create deck",
+            "saveOutline": "Failed to save outline",
+            "generateCards": "Failed to generate cards"
+        }
+    },
+    "deckDetail": {
+        "backToDecks": "Back to Decks",
+        "cards": "Cards",
+        "deleteDeck": "Delete Deck",
+        "studyNow": "Study Now",
+        "studyScope": "Study Scope",
+        "outline": "Outline",
+        "cardsList": "Cards",
+        "knowledgeGraph": "Knowledge Graph",
+        "selectTopicHint": "Select a topic to filter cards and start a focused study session.",
+        "scopedCards": "Scoped Cards",
+        "allCards": "All Cards",
+        "clearScope": "Clear Scope",
+        "addCard": "Add Card",
+        "addNewCard": "Add New Card",
+        "noCards": "No cards found",
+        "noCardsHint": {
+            "scoped": "This topic is empty. Generating cards specifically for this section...",
+            "default": "This deck is empty. Start adding some cards to get started!"
+        },
+        "createFirstCard": "Create First Card",
+        "question": "Question",
+        "answer": "Answer",
+        "reviewNow": "Review Now",
+        "frontQuestion": "Front (Question)",
+        "backAnswer": "Back (Answer)",
+        "frontPlaceholder": "e.g. What is the powerhouse of the cell?",
+        "backPlaceholder": "e.g. Mitochondria",
+        "cancel": "Cancel",
+        "deleteCardConfirm": "Delete this card?",
+        "deckNotFound": "Deck not found",
+        "goHome": "Go Home",
+        "failed": "Failed to generate cards. Please try again."
+    },
+    "study": {
+        "deckNotFound": "Deck not found",
+        "studying": "Studying",
+        "reviewed": "reviewed",
+        "sessionComplete": "Session Complete!",
+        "sessionCompleteDesc": "You've reviewed {{count}} cards {{scope}}. Keep up the momentum!",
+        "scopeInSection": "in this section",
+        "scopeToday": "today",
+        "backToDeck": "Back to Deck",
+        "tapToFlip": "Tap card to see answer"
+    },
+    "flashcard": {
+        "question": "Question",
+        "answer": "Answer",
+        "tapToFlip": "Tap to flip"
+    },
+    "srs": {
+        "again": "Again",
+        "hard": "Hard",
+        "good": "Good",
+        "easy": "Easy"
+    },
+    "stats": {
+        "title": "Learning Statistics",
+        "subtitle": "Track your progress and stay motivated",
+        "todayReviewed": "Today Reviewed",
+        "weeklyReviewed": "Weekly Reviewed",
+        "streak": "Streak",
+        "masteryRate": "Mastery Rate",
+        "totalCards": "Total Cards",
+        "dueToday": "Due Today",
+        "unit": {
+            "cards": "cards",
+            "days": "days"
+        },
+        "streakMessage": {
+            "high": "Amazing! You've built a solid learning habit!",
+            "medium": "Keep going, you're building great momentum!",
+            "low": "Every day counts. Small progress adds up!"
+        },
+        "empty": {
+            "title": "No learning records yet",
+            "desc": "Create some cards to start your learning journey!"
+        },
+        "loadError": "Failed to load statistics"
+    },
+    "settings": {
+        "title": "Settings",
+        "subtitle": "Application preferences",
+        "language": "Language",
+        "languageHint": "Select your preferred language",
+        "languages": {
+            "en": "English",
+            "zh": "中文"
+        }
+    },
+    "pagination": {
+        "page": "Page {{current}} of {{total}}"
+    },
+    "outline": {
+        "generate": "Generate",
+        "generating": "Generating...",
+        "regenerate": "Regenerate",
+        "cardCount": "{{count}} cards"
+    },
+    "common": {
+        "loading": "Loading...",
+        "error": "Error",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "save": "Save",
+        "delete": "Delete"
+    }
+}

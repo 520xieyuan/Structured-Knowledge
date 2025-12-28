@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { BookOpen, Layers, PlusCircle, Settings, BarChart3 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -10,12 +11,13 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
     const location = useLocation();
     const path = location.pathname;
+    const { t } = useTranslation();
 
     const navItems = [
-        { icon: Layers, label: '卡组', href: '/' },
-        { icon: PlusCircle, label: '创建', href: '/create' },
-        { icon: BarChart3, label: '统计', href: '/stats' },
-        { icon: Settings, label: '设置', href: '/settings' },
+        { icon: Layers, label: t('nav.decks'), href: '/' },
+        { icon: PlusCircle, label: t('nav.create'), href: '/create' },
+        { icon: BarChart3, label: t('nav.stats'), href: '/stats' },
+        { icon: Settings, label: t('nav.settings'), href: '/settings' },
     ];
 
     return (
@@ -24,7 +26,7 @@ export function Layout({ children }: LayoutProps) {
             <header className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2 text-indigo-600">
                     <BookOpen className="w-6 h-6" />
-                    <h1 className="text-xl font-bold tracking-tight">Knowledge Flash</h1>
+                    <h1 className="text-xl font-bold tracking-tight">{t('app.title')}</h1>
                 </div>
             </header>
 
@@ -39,7 +41,7 @@ export function Layout({ children }: LayoutProps) {
                     const isActive = path === item.href;
                     return (
                         <Link
-                            key={item.label}
+                            key={item.href}
                             to={item.href}
                             className={cn(
                                 "flex flex-col items-center gap-1 transition-colors",

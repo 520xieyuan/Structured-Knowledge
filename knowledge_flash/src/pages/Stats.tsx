@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Layout } from '../components/layout/Layout';
 import { api } from '../lib/api';
 import type { LearningStats } from '../types';
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function Stats() {
+    const { t } = useTranslation();
     const [stats, setStats] = useState<LearningStats | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export default function Stats() {
             const data = await api.getStats();
             setStats(data);
         } catch (e) {
-            setError('加载统计数据失败');
+            setError(t('stats.loadError'));
             console.error(e);
         } finally {
             setIsLoading(false);
@@ -47,7 +49,7 @@ export default function Stats() {
     if (error || !stats) {
         return (
             <Layout>
-                <div className="text-center text-red-500 py-12">{error || '加载失败'}</div>
+                <div className="text-center text-red-500 py-12">{error || t('stats.loadError')}</div>
             </Layout>
         );
     }
@@ -57,8 +59,8 @@ export default function Stats() {
             <div className="max-w-4xl mx-auto">
                 {/* Header */}
                 <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">学习统计</h1>
-                    <p className="text-gray-500">追踪你的学习进度，保持学习动力</p>
+                    <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('stats.title')}</h1>
+                    <p className="text-gray-500">{t('stats.subtitle')}</p>
                 </div>
 
                 {/* Stats Grid */}
@@ -66,27 +68,27 @@ export default function Stats() {
                     {/* Today Reviewed */}
                     <StatCard
                         icon={<Calendar className="w-5 h-5" />}
-                        label="今日复习"
+                        label={t('stats.todayReviewed')}
                         value={stats.todayReviewed}
-                        unit="张"
+                        unit={t('stats.unit.cards')}
                         color="indigo"
                     />
 
                     {/* Weekly Reviewed */}
                     <StatCard
                         icon={<TrendingUp className="w-5 h-5" />}
-                        label="本周复习"
+                        label={t('stats.weeklyReviewed')}
                         value={stats.weeklyReviewed}
-                        unit="张"
+                        unit={t('stats.unit.cards')}
                         color="blue"
                     />
 
                     {/* Streak */}
                     <StatCard
                         icon={<Flame className="w-5 h-5" />}
-                        label="连续学习"
+                        label={t('stats.streak')}
                         value={stats.streak}
-                        unit="天"
+                        unit={t('stats.unit.days')}
                         color="orange"
                         highlight={stats.streak >= 7}
                     />
@@ -94,7 +96,7 @@ export default function Stats() {
                     {/* Mastery Rate */}
                     <StatCard
                         icon={<Target className="w-5 h-5" />}
-                        label="掌握率"
+                        label={t('stats.masteryRate')}
                         value={stats.masteryRate}
                         unit="%"
                         color="green"
@@ -103,18 +105,18 @@ export default function Stats() {
                     {/* Total Cards */}
                     <StatCard
                         icon={<BookOpen className="w-5 h-5" />}
-                        label="总卡片数"
+                        label={t('stats.totalCards')}
                         value={stats.totalCards}
-                        unit="张"
+                        unit={t('stats.unit.cards')}
                         color="purple"
                     />
 
                     {/* Due Today */}
                     <StatCard
                         icon={<Clock className="w-5 h-5" />}
-                        label="待复习"
+                        label={t('stats.dueToday')}
                         value={stats.dueToday}
-                        unit="张"
+                        unit={t('stats.unit.cards')}
                         color="rose"
                         highlight={stats.dueToday > 0}
                     />
@@ -122,32 +124,41 @@ export default function Stats() {
 
                 {/* Streak Motivation */}
                 {stats.streak > 0 && (
-                    <div className="bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl p-6 text-white text-center">
-                        <Flame className="w-12 h-12 mx-auto mb-3 animate-pulse" />
-                        <h3 className="text-2xl font-bold mb-1">
-                            🔥 {stats.streak} 天连续学习！
-                        </h3>
-                        <p className="text-white/80">
-                            {stats.streak >= 30
-                                ? '太棒了！你已经养成了稳定的学习习惯！'
-                                : stats.streak >= 7
-                                    ? '继续保持，距离养成习惯更近一步！'
-                                    : '每天坚持一点，积少成多！'
-                            }
-                        </p>
-                    </div>
+                    <StreakMotivation streak={stats.streak} />
                 )}
 
                 {/* Empty State */}
                 {stats.totalCards === 0 && (
                     <div className="text-center py-12 bg-gray-50 rounded-2xl">
                         <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                        <h3 className="text-xl font-semibold text-gray-700 mb-2">还没有学习记录</h3>
-                        <p className="text-gray-500">创建一些卡片开始你的学习之旅吧！</p>
+                        <h3 className="text-xl font-semibold text-gray-700 mb-2">{t('stats.empty.title')}</h3>
+                        <p className="text-gray-500">{t('stats.empty.desc')}</p>
                     </div>
                 )}
             </div>
         </Layout>
+    );
+}
+
+function StreakMotivation({ streak }: { streak: number }) {
+    const { t } = useTranslation();
+
+    const getMessage = () => {
+        if (streak >= 30) return t('stats.streakMessage.high');
+        if (streak >= 7) return t('stats.streakMessage.medium');
+        return t('stats.streakMessage.low');
+    };
+
+    return (
+        <div className="bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl p-6 text-white text-center">
+            <Flame className="w-12 h-12 mx-auto mb-3 animate-pulse" />
+            <h3 className="text-2xl font-bold mb-1">
+                🔥 {streak} {t('stats.unit.days')} {t('stats.streak')}！
+            </h3>
+            <p className="text-white/80">
+                {getMessage()}
+            </p>
+        </div>
     );
 }
 

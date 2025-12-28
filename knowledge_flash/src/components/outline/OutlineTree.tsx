@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronDown, Sparkles, Loader2, RefreshCw } from 'lucide-react';
 import type { OutlineNode } from '../../types';
 
@@ -64,6 +65,7 @@ function OutlineNodeItem({
     onNodeSelect,
     selectedNodeId
 }: OutlineNodeItemProps) {
+    const { t } = useTranslation();
     const [isExpanded, setIsExpanded] = useState(true);
     const hasChildren = node.children && node.children.length > 0;
     const isGenerating = generatingNodeId === node.id;
@@ -128,7 +130,7 @@ function OutlineNodeItem({
                 {/* Card Count Badge */}
                 {node.cardCount !== undefined && node.cardCount > 0 && (
                     <span className={`shrink-0 px-2 py-0.5 text-xs font-medium rounded-full ${isSelected ? 'bg-indigo-200 text-indigo-700' : 'bg-indigo-100 text-indigo-600'}`}>
-                        {node.cardCount} 张
+                        {t('outline.cardCount', { count: node.cardCount })}
                     </span>
                 )}
 
@@ -149,22 +151,22 @@ function OutlineNodeItem({
                                     : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'
                             }
                         `}
-                        title={isGenerated ? "Regenerate (Will replace existing cards)" : "Generate Cards"}
+                        title={isGenerated ? t('outline.regenerate') : t('outline.generate')}
                     >
                         {isGenerating ? (
                             <>
                                 <Loader2 className="w-3 h-3 animate-spin" />
-                                <span className="hidden sm:inline">Generating...</span>
+                                <span className="hidden sm:inline">{t('outline.generating')}</span>
                             </>
                         ) : isGenerated ? (
                             <>
                                 <RefreshCw className="w-3 h-3" />
-                                <span className="hidden sm:inline">Regenerate</span>
+                                <span className="hidden sm:inline">{t('outline.regenerate')}</span>
                             </>
                         ) : (
                             <>
                                 <Sparkles className="w-3 h-3" />
-                                <span className="hidden sm:inline">Generate</span>
+                                <span className="hidden sm:inline">{t('outline.generate')}</span>
                             </>
                         )}
                     </button>

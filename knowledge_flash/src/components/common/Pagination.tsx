@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
@@ -7,6 +8,8 @@ interface PaginationProps {
 }
 
 export function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+    const { t } = useTranslation();
+
     if (totalPages <= 1) return null;
 
     return (
@@ -20,7 +23,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
             </button>
 
             <span className="text-sm font-medium text-gray-600">
-                Page {currentPage} of {totalPages}
+                {t('pagination.page', { current: currentPage, total: totalPages })}
             </span>
 
             <button
