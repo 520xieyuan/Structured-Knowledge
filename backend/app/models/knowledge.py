@@ -5,6 +5,7 @@ from datetime import datetime
 
 if TYPE_CHECKING:
     from .card import Card
+    from .deck import Deck
 
 
 class KnowledgeOutlineBase(SQLModel):
@@ -29,6 +30,7 @@ class KnowledgeOutline(KnowledgeOutlineBase, table=True):
     
     # Relationship to cards generated from this outline node
     cards: List["Card"] = Relationship(back_populates="outline")
+    deck: Optional["Deck"] = Relationship(back_populates="outlines")
 
 
 class KnowledgeOutlineCreate(SQLModel):
