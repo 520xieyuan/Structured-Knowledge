@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import Session, select
+from sqlmodel import Session, select, func
 from typing import List, Optional
 from uuid import uuid4
 import json
@@ -10,8 +10,10 @@ from .models import (
     Deck, DeckCreate, DeckRead,
     Card, CardCreate, CardRead,
     KnowledgeOutline, KnowledgeOutlineCreate, KnowledgeOutlineRead,
-    ReviewLog, ReviewLogCreate, ReviewLogRead
+    ReviewLog, ReviewLogCreate, ReviewLogRead,
+    PaginatedResponse
 )
+import math
 from .services.ai import generate_cards, generate_outline, generate_cards_from_outline, GeneratedCard, OutlineNode
 from .services.stats import StatsService
 
@@ -48,15 +50,40 @@ def create_deck(deck: DeckCreate, session: Session = Depends(get_session)):
     return response
 
 
-@app.get("/api/decks", response_model=List[DeckRead])
-def read_decks(session: Session = Depends(get_session)):
-    decks = session.exec(select(Deck)).all()
+@app.get("/api/decks", response_model=PaginatedResponse[DeckRead])
+def read_decks(
+    page: int = Query(1, ge=1),
+    limit: int = Query(12, ge=1, le=100),
+    session: Session = Depends(get_session)
+):
+    offset = (page - 1) * limit
+    total = session.exec(select(func.count()).select_from(Deck)).one()
+    
+    decks = session.exec(select(Deck).offset(offset).limit(limit)).all()
+    
     results = []
     for d in decks:
         d_read = DeckRead.model_validate(d)
         d_read.total_cards = len(d.cards)
         results.append(d_read)
-    return results
+        
+    return PaginatedResponse(
+        items=results,
+        total=total,
+        page=page,
+        limit=limit,
+        totalPages=math.ceil(total / limit)
+    )
+
+
+@app.get("/api/decks/{deck_id}", response_model=DeckRead)
+def read_deck(deck_id: str, session: Session = Depends(get_session)):
+    deck = session.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    response = DeckRead.model_validate(deck)
+    response.total_cards = len(deck.cards)
+    return response
 
 
 @app.delete("/api/decks/{deck_id}")
@@ -73,18 +100,33 @@ def delete_deck(deck_id: str, session: Session = Depends(get_session)):
 # Cards
 # ============================================
 
-@app.get("/api/decks/{deck_id}/cards", response_model=List[CardRead])
+@app.get("/api/decks/{deck_id}/cards", response_model=PaginatedResponse[CardRead])
 def read_cards(
     deck_id: str, 
     outline_id: Optional[str] = Query(None, description="Filter cards by outline node"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session)
 ):
+    # Base query
     query = select(Card).where(Card.deck_id == deck_id)
     if outline_id:
         query = query.where(Card.outline_id == outline_id)
+        
+    # Validating total count
+    total = session.exec(select(func.count()).select_from(query.subquery())).one()
     
-    cards = session.exec(query).all()
-    return cards
+    # Pagination
+    offset = (page - 1) * limit
+    cards = session.exec(query.offset(offset).limit(limit)).all()
+    
+    return PaginatedResponse(
+        items=cards,
+        total=total,
+        page=page,
+        limit=limit,
+        totalPages=math.ceil(total / limit) if limit > 0 else 0
+    )
 
 
 @app.post("/api/cards", response_model=CardRead)

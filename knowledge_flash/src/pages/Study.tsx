@@ -26,7 +26,8 @@ export default function Study() {
         setIsLoading(true);
         // Fetch cards specifically for this session
         // If outlineId is present, the API will filter them
-        api.getDeckCards(deckId, outlineId || undefined)
+        // Use a large limit for study session (e.g. 100)
+        api.getStudyCards(deckId, 100, outlineId || undefined)
             .then(cards => {
                 setStudyCards(cards);
             })

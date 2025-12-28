@@ -1,15 +1,25 @@
-import type { Deck, Card, GeneratedCard, OutlineNode, LearningStats } from '../types';
+import type { Deck, Card, GeneratedCard, OutlineNode, LearningStats, PaginatedResponse } from '../types';
 
 
 const API_BASE = '/api'; // Proxied by Vite to http://localhost:8000
 
 export const api = {
     // --- Decks ---
-    getDecks: async (): Promise<Deck[]> => {
-        const res = await fetch(`${API_BASE}/decks`);
+    getDecks: async (page: number = 1, limit: number = 12): Promise<PaginatedResponse<Deck>> => {
+        const res = await fetch(`${API_BASE}/decks?page=${page}&limit=${limit}`);
         if (!res.ok) throw new Error('Failed to fetch decks');
         const data = await res.json();
-        return data.map(mapBackendDeckToFrontend);
+        return {
+            ...data,
+            items: data.items.map(mapBackendDeckToFrontend)
+        };
+    },
+
+    getDeck: async (id: string): Promise<Deck> => {
+        const res = await fetch(`${API_BASE}/decks/${id}`);
+        if (!res.ok) throw new Error('Failed to fetch deck');
+        const data = await res.json();
+        return mapBackendDeckToFrontend(data);
     },
 
     createDeck: async (title: string, description: string): Promise<Deck> => {
@@ -29,15 +39,29 @@ export const api = {
     },
 
     // --- Cards ---
-    getDeckCards: async (deckId: string, outlineId?: string): Promise<Card[]> => {
-        const url = outlineId
-            ? `${API_BASE}/decks/${deckId}/cards?outline_id=${outlineId}`
-            : `${API_BASE}/decks/${deckId}/cards`;
+    // --- Cards ---
+    getDeckCards: async (deckId: string, page: number = 1, limit: number = 20, outlineId?: string): Promise<PaginatedResponse<Card>> => {
+        let url = `${API_BASE}/decks/${deckId}/cards?page=${page}&limit=${limit}`;
+        if (outlineId) {
+            url += `&outline_id=${outlineId}`;
+        }
 
         const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to fetch cards');
         const data = await res.json();
-        return data.map(mapBackendCardToFrontend);
+        return {
+            ...data,
+            items: data.items.map(mapBackendCardToFrontend)
+        };
+    },
+
+    // Helper for Study Mode to get a batch of cards without using typical pagination state
+    getStudyCards: async (deckId: string, limit: number = 100, outlineId?: string): Promise<Card[]> => {
+        // Reusing getDeckCards but we want just the list.
+        // Wait, the backend forces pagination structure now. 
+        // So we just unwrap it.
+        const res = await api.getDeckCards(deckId, 1, limit, outlineId);
+        return res.items;
     },
 
     createCard: async (card: Omit<Card, 'id' | 'createdAt' | 'status' | 'interval' | 'repetition' | 'easeFactor' | 'nextReviewDate'>): Promise<Card> => {

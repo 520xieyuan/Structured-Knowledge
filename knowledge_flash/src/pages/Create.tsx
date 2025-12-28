@@ -62,10 +62,8 @@ export default function Create() {
             let deckId = savedDeckId;
             if (!deckId) {
                 const deckTitle = topic.length > 20 ? topic.substring(0, 20) + "..." : topic;
-                await addDeck(deckTitle, `AI 知识框架: ${topic}`);
-
-                const latestDeck = useStore.getState().decks[useStore.getState().decks.length - 1];
-                deckId = latestDeck?.id;
+                const newDeck = await addDeck(deckTitle, `AI 知识框架: ${topic}`);
+                deckId = newDeck?.id || null;
             }
 
 
@@ -136,10 +134,8 @@ export default function Create() {
 
     const handleSaveDirect = async () => {
         const deckTitle = topic.length > 20 ? topic.substring(0, 20) + "..." : topic;
-        await addDeck(deckTitle, `AI Generated: ${topic}`);
-
-        const latestDeck = useStore.getState().decks[useStore.getState().decks.length - 1];
-        const targetDeckId = latestDeck?.id;
+        const newDeck = await addDeck(deckTitle, `AI Generated: ${topic}`);
+        const targetDeckId = newDeck?.id;
 
         if (!targetDeckId) {
             alert('创建卡组失败');

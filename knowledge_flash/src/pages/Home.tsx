@@ -1,19 +1,27 @@
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
+import { Pagination } from '../components/common/Pagination';
 import { ArrowRight, Book, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { useEffect } from 'react';
 
 export default function Home() {
-    const decks = useStore((state) => state.decks);
+    const { items: decks, page, totalPages } = useStore((state) => state.decksData);
     const deleteDeck = useStore((state) => state.deleteDeck);
     const isLoading = useStore((state) => state.isLoading);
     const fetchDecks = useStore((state) => state.fetchDecks);
 
     useEffect(() => {
-        fetchDecks();
+        // Fetch page 1 on mount if empty? Or always refresh?
+        // Let's rely on store state if present, or fetch if empty.
+        // Actually, always fetching ensures freshness.
+        fetchDecks(1);
     }, [fetchDecks]);
+
+    const handlePageChange = (newPage: number) => {
+        fetchDecks(newPage);
+    };
 
     if (isLoading && decks.length === 0) {
         return (
@@ -77,8 +85,7 @@ export default function Home() {
                     </div>
                 </section>
 
-                {/* Empty State */}
-                {decks.length === 0 && (
+                {decks.length === 0 && !isLoading && (
                     <div className="text-center py-12 px-4 rounded-xl border-2 border-dashed border-gray-200">
                         <div className="bg-gray-50 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4">
                             <Book className="w-8 h-8 text-gray-400" />
@@ -89,6 +96,12 @@ export default function Home() {
                         </p>
                     </div>
                 )}
+
+                <Pagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                />
             </div>
         </Layout>
     );

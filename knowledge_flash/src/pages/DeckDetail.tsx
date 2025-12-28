@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { Layout } from '../components/layout/Layout';
 import { ArrowLeft, Book, Trash2, Plus, Play, LayoutList, Network } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { api } from '../lib/api';
+import { Pagination } from '../components/common/Pagination';
 import { OutlineTree } from '../components/outline/OutlineTree';
 import { rebuildOutlineTree } from '../lib/tree-utils';
 import type { OutlineNode } from '../types';
@@ -13,20 +14,22 @@ export default function DeckDetail() {
     const { deckId } = useParams<{ deckId: string }>();
     const navigate = useNavigate();
 
-    const deck = useStore((state) => state.decks.find(d => d.id === deckId));
-    const allCards = useStore((state) => state.cards);
+    const deck = useStore((state) => state.activeDeck);
+    const { items: cards, page, totalPages, total: totalCardsCount } = useStore((state) => state.currentDeckCardsData);
 
     const getDeckCards = useStore((state) => state.getDeckCards);
+    const fetchDeck = useStore((state) => state.fetchDeck);
 
     // View State
     const [viewMode, setViewMode] = useState<'cards' | 'outline'>('cards');
     const [outline, setOutline] = useState<OutlineNode | null>(null);
     const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>();
-    const [isLoadingOutline, setIsLoadingOutline] = useState(false);
+    // const [isLoadingOutline, setIsLoadingOutline] = useState(false); // Removed unused
 
     useEffect(() => {
         if (deckId) {
-            getDeckCards(deckId);
+            fetchDeck(deckId); // Fetch deck details (title, etc)
+            getDeckCards(deckId, 1, 20, selectedNodeId); // Fetch cards (page 1)
 
             // Allow pre-fetching outline or fetch on demand
             api.getDeckOutline(deckId).then(nodes => {
@@ -35,18 +38,15 @@ export default function DeckDetail() {
                 }
             }).catch(console.error);
         }
-    }, [deckId, getDeckCards]);
+    }, [deckId, fetchDeck, getDeckCards, selectedNodeId]); // selectedNodeId dependency triggers refetch
 
-    // Filter cards based on selection
-    // Note: If we strictly follow the architect's plan, we might want to fetch cards from backend when filtering.
-    // However, since we already loaded all deck cards into `allCards` (via getDeckCards), client-side filtering 
-    // is instant and efficient enough for < 1000 cards. 
-    // Start with client-side filtering for simplicity since `allCards` is already in memory.
-    const displayCards = useMemo(() => {
-        const deckCards = allCards.filter(c => c.deckId === deckId);
-        if (!selectedNodeId) return deckCards;
-        return deckCards.filter(c => c.outlineId === selectedNodeId);
-    }, [allCards, deckId, selectedNodeId]);
+    const handlePageChange = (newPage: number) => {
+        if (deckId) {
+            getDeckCards(deckId, newPage, 20, selectedNodeId);
+            // Scroll to top of cards
+            window.scrollTo({ top: 300, behavior: 'smooth' });
+        }
+    };
 
     const deleteDeck = useStore((state) => state.deleteDeck);
     const deleteCard = useStore((state) => state.deleteCard);
@@ -123,11 +123,11 @@ export default function DeckDetail() {
                                 to={`/deck/${deck.id}/study${selectedNodeId ? `?outlineId=${selectedNodeId}` : ''}`}
                                 className={cn(
                                     "flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-white shadow-lg transition-all",
-                                    (displayCards.length > 0)
+                                    (cards.length > 0)
                                         ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200"
                                         : "bg-gray-300 cursor-not-allowed shadow-none"
                                 )}
-                                onClick={(e) => displayCards.length === 0 && e.preventDefault()}
+                                onClick={(e) => cards.length === 0 && e.preventDefault()}
                             >
                                 <Play className="w-4 h-4" />
                                 {selectedNodeId ? 'Study Scope' : 'Study Now'}
@@ -196,7 +196,7 @@ export default function DeckDetail() {
                                     <h2 className="text-2xl font-bold text-gray-900">
                                         {selectedNodeId ? 'Scoped Cards' : 'All Cards'}
                                         <span className="ml-2 text-lg text-gray-400 font-medium">
-                                            {displayCards.length}
+                                            {totalCardsCount}
                                         </span>
                                     </h2>
 
@@ -220,7 +220,7 @@ export default function DeckDetail() {
                             </div>
 
                             {/* Cards Grid */}
-                            {displayCards.length === 0 ? (
+                            {cards.length === 0 ? (
                                 <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
                                     <div className="w-20 h-20 bg-gray-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
                                         <Book className="w-10 h-10 text-gray-300" />
@@ -240,7 +240,7 @@ export default function DeckDetail() {
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 gap-4 max-w-4xl mx-auto">
-                                    {displayCards.map((card) => (
+                                    {cards.map((card) => (
                                         <div key={card.id} className="group relative bg-white border border-gray-100 rounded-2xl p-6 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-50/50 transition-all duration-300 flex flex-col">
                                             <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                                                 <button
@@ -285,6 +285,12 @@ export default function DeckDetail() {
                                             </div>
                                         </div>
                                     ))}
+
+                                    <Pagination
+                                        currentPage={page}
+                                        totalPages={totalPages}
+                                        onPageChange={handlePageChange}
+                                    />
                                 </div>
                             )}
                         </div>

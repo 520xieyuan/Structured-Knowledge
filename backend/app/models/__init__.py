@@ -3,6 +3,7 @@ from .deck import Deck, DeckBase, DeckCreate, DeckRead
 from .card import Card, CardBase, CardCreate, CardRead
 from .knowledge import KnowledgeOutline, KnowledgeOutlineBase, KnowledgeOutlineCreate, KnowledgeOutlineRead
 from .review_log import ReviewLog, ReviewLogBase, ReviewLogCreate, ReviewLogRead
+from .pagination import PaginatedResponse
 
 __all__ = [
     # Deck
@@ -13,4 +14,6 @@ __all__ = [
     "KnowledgeOutline", "KnowledgeOutlineBase", "KnowledgeOutlineCreate", "KnowledgeOutlineRead",
     # Review Log
     "ReviewLog", "ReviewLogBase", "ReviewLogCreate", "ReviewLogRead",
+    # Pagination
+    "PaginatedResponse",
 ]
