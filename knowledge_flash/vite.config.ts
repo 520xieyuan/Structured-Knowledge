@@ -11,6 +11,7 @@ export default defineConfig({
     },
   },
   server: {
+    allowedHosts: ['knowledge.seeyouatwork.top'],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
