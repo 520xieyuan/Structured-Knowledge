@@ -15,15 +15,18 @@ CREATE TABLE IF NOT EXISTS ai_configs (
 );
 
 -- 2. 插入当前 AI 配置（从 config.yaml 迁移）
-INSERT INTO ai_configs (provider, model_name, base_url, api_key, language, is_active)
-VALUES (
+-- 如果表已存在记录则跳过
+INSERT INTO ai_configs (provider, model_name, base_url, api_key, language, is_active, created_at, updated_at)
+SELECT 
     'gemini',
     'models/gemini-3-flash-preview',
     'https://generativelanguage.googleapis.com/v1beta/openai/',
     'AIzaSyDU9ZgZC6LweufWrcz7fcm_Q_nm0wrWX9s',
     'zh',
-    TRUE
-);
+    TRUE,
+    NOW(),
+    NOW()
+WHERE NOT EXISTS (SELECT 1 FROM ai_configs WHERE is_active = TRUE);
 
 -- 3. 创建索引
 CREATE INDEX IF NOT EXISTS idx_ai_configs_is_active ON ai_configs(is_active);
