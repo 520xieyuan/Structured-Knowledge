@@ -69,7 +69,7 @@ class CardService:
         self.session.exec(statement)
         
         # 3. Generate new cards using AI
-        generated: List[GeneratedCard] = await generate_cards_from_outline(outline.title, outline.description)
+        generated: List[GeneratedCard] = await generate_cards_from_outline(outline.title, outline.description, self.session)
         
         # 4. Save new cards
         created_cards = []

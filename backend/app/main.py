@@ -232,15 +232,15 @@ async def generate_cards_for_outline(
 # ============================================
 
 @app.post("/api/ai/generate", response_model=List[GeneratedCard])
-async def ai_generate(topic: str):
-    """Generate flashcards directly (legacy). AI settings from backend/config.yaml"""
-    return await generate_cards(topic)
+async def ai_generate(topic: str, session: Session = Depends(get_session)):
+    """Generate flashcards directly (legacy). AI settings from database."""
+    return await generate_cards(topic, session)
 
 
 @app.post("/api/ai/outline", response_model=OutlineNode)
-async def ai_generate_outline(topic: str):
+async def ai_generate_outline(topic: str, session: Session = Depends(get_session)):
     """Generate a structured knowledge outline for the topic."""
-    return await generate_outline(topic)
+    return await generate_outline(topic, session)
 
 
 @app.post("/api/ai/outline/save")

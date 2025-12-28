@@ -3,7 +3,7 @@ import json
 import httpx
 from typing import List, Optional
 from pydantic import BaseModel
-from ..config import get_ai_config
+from sqlmodel import Session
 
 
 class GeneratedCard(BaseModel):
@@ -84,15 +84,16 @@ JSON 格式：
 """
 
 
-async def generate_cards(topic: str) -> List[GeneratedCard]:
-    """Generate flashcards using AI. Settings are loaded from backend config.yaml"""
-    config = get_ai_config()
+async def generate_cards(topic: str, session: Session) -> List[GeneratedCard]:
+    """Generate flashcards using AI. Settings are loaded from database."""
+    from ..config import get_ai_config
+    config = get_ai_config(session)
     
     api_key = config.api_key
     
     if not api_key:
         return [
-            GeneratedCard(front=f"[MOCK] What is {topic}?", back="No API Key configured in config.yaml", tags=["Mock"])
+            GeneratedCard(front=f"[MOCK] What is {topic}?", back="No API Key configured in database", tags=["Mock"])
         ]
 
     lang_instruction = "IMPORTANT: The content (Questions and Answers) MUST be in Simplified Chinese (简体中文)." if config.language == 'zh' else "IMPORTANT: The content MUST be in English."
@@ -109,9 +110,10 @@ async def generate_cards(topic: str) -> List[GeneratedCard]:
         raise e
 
 
-async def generate_outline(topic: str) -> OutlineNode:
+async def generate_outline(topic: str, session: Session) -> OutlineNode:
     """Generate a structured knowledge outline for the given topic."""
-    config = get_ai_config()
+    from ..config import get_ai_config
+    config = get_ai_config(session)
     api_key = config.api_key
     
     if not api_key:
@@ -141,9 +143,10 @@ async def generate_outline(topic: str) -> OutlineNode:
         raise e
 
 
-async def generate_cards_from_outline(node_title: str, node_description: str) -> List[GeneratedCard]:
+async def generate_cards_from_outline(node_title: str, node_description: str, session: Session) -> List[GeneratedCard]:
     """Generate flashcards for a specific outline node."""
-    config = get_ai_config()
+    from ..config import get_ai_config
+    config = get_ai_config(session)
     api_key = config.api_key
     
     if not api_key:
