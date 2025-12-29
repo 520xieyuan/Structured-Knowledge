@@ -9,7 +9,9 @@ services:
     container_name: dendrite_backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8003:8000"
+    env_file:
+      - .env.prod
     environment:
       - DATABASE_URL=${DATABASE_URL}
     networks:
@@ -30,7 +32,7 @@ services:
     container_name: dendrite_frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "5173:80"
     networks:
       - dendrite_network
     depends_on:
