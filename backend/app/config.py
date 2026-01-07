@@ -1,6 +1,6 @@
 """
-AI 配置管理模块
-从数据库读取 AI 配置，支持动态更新无需重启服务
+AI Configuration Management Module
+Reads AI configuration from database, supports dynamic updates without restart
 """
 from functools import lru_cache
 from time import time
@@ -12,7 +12,7 @@ from .models.ai_config import AIConfig as AIConfigModel
 
 
 class AIConfig(BaseModel):
-    """AI 配置 Pydantic 模型（用于业务逻辑）"""
+    """AI Config Pydantic Model (For business logic)"""
     provider: str = "gemini"
     model_name: str = "gemini-pro"
     base_url: Optional[str] = None
@@ -20,23 +20,23 @@ class AIConfig(BaseModel):
     api_key: Optional[str] = None
 
 
-# 配置缓存
+# Config Cache
 _config_cache: dict = {}
-_cache_ttl: int = 300  # 5 分钟缓存
+_cache_ttl: int = 300  # 5 minutes cache
 
 
 def get_ai_config_from_db(session: Session) -> AIConfig:
     """
-    从数据库加载激活的 AI 配置
+    Load active AI config from database
     
     Args:
-        session: 数据库会话
+        session: Database session
     
     Returns:
-        AIConfig: AI 配置对象
+        AIConfig: AI configuration object
     
     Raises:
-        ValueError: 如果没有找到激活的配置
+        ValueError: If no active configuration found
     """
     statement = select(AIConfigModel).where(AIConfigModel.is_active == True)
     config = session.exec(statement).first()
@@ -55,8 +55,8 @@ def get_ai_config_from_db(session: Session) -> AIConfig:
 
 def get_ai_config_cached(session: Session) -> AIConfig:
     """
-    获取 AI 配置（带缓存）
-    减少数据库查询，5 分钟刷新一次
+    Get AI Config (Cached)
+    Reduces database queries, refreshes every 5 minutes
     """
     global _config_cache
     
@@ -69,13 +69,13 @@ def get_ai_config_cached(session: Session) -> AIConfig:
 
 
 def refresh_ai_config_cache():
-    """强制刷新配置缓存（配置更新后调用）"""
+    """Force refresh cache (Called after update)"""
     global _config_cache
     _config_cache = {}
 
 
-# 向后兼容：提供 get_ai_config 函数
-# 注意：这个函数需要 session 参数
+# Backward compatibility: provide get_ai_config function
+# Note: This function requires session argument
 def get_ai_config(session: Session) -> AIConfig:
-    """获取 AI 配置（推荐使用带缓存版本）"""
+    """Get AI Config (Recommended to use cached version)"""
     return get_ai_config_cached(session)

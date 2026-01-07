@@ -33,54 +33,54 @@ Do not include markdown checks (like ```json), just the raw JSON.
 """
 
 SYSTEM_PROMPT_OUTLINE = """
-你是一位知识架构专家。请为给定主题生成一份结构化的知识大纲。
+You are an expert knowledge architect. Please generate a structured knowledge outline for the given topic.
 
-输出要求：
-1. 使用严格的 JSON 格式
-2. 层次不超过 3 层
-3. 每个节点的 children 最多 5 个
-4. 涵盖该主题的核心知识点
+Output Requirements:
+1. Use strict JSON format
+2. Max depth of 3 levels
+3. Max 5 children per node
+4. Cover core knowledge points of the topic
 
-JSON 格式：
+JSON Format:
 {
-  "title": "主题名称",
-  "description": "主题简要描述",
+  "title": "Topic Name",
+  "description": "Brief description",
   "children": [
     {
-      "title": "核心概念1",
-      "description": "简要说明",
+      "title": "Core Concept 1",
+      "description": "Brief explanation",
       "children": [
-        {"title": "知识点1.1", "description": "详细描述"}
+        {"title": "Point 1.1", "description": "Detailed description"}
       ]
     }
   ]
 }
 
-不要输出 markdown 代码块标记，只输出纯 JSON。
+Do not output markdown code blocks, just raw JSON.
 """
 
 SYSTEM_PROMPT_CARDS_FROM_OUTLINE = """
-你是一位闪卡专家，精通布鲁姆分类法 (Bloom's Taxonomy)。
-根据给定的知识点，生成 **恰好 3 张** 高质量闪卡，分别对应以下三个认知层级：
+You are a flashcard expert, proficient in Bloom's Taxonomy.
+Based on the given knowledge point, generate **exactly 3** high-quality flashcards, corresponding to the following three cognitive levels:
 
-1. **记忆卡 (Recall/What)**: 核心定义、时间、人物、关键术语。问"是什么"。
-2. **理解卡 (Concept/Why)**: 原理、原因、机制、与其他概念的区别或联系。问"为什么"。
-3. **应用卡 (Apply/How)**: 具体示例、应用场景、代码片段（如适用）、历史影响。问"如何用/举例"。
+1. **Recall Card (What)**: Core definitions, dates, people, key terms. Ask "What is".
+2. **Concept Card (Why)**: Principles, reasons, mechanisms, differences or connections with other concepts. Ask "Why".
+3. **Application Card (How)**: Specific examples, use cases, code snippets (if applicable), historical impact. Ask "How to use/Example".
 
-输出要求：
-1. 卡片正面是问题，背面是答案
-2. 问题要明确具体，答案要简洁准确
-3. 每张卡片的 tags 中必须包含其类型 ("记忆", "理解", 或 "应用")
-4. 输出严格的 JSON 数组格式，**恰好 3 个对象**
+Output Requirements:
+1. Front is the question, back is the answer
+2. Questions must be specific, answers concise and accurate
+3. Tags for each card must include its type ("Recall", "Concept", or "Application")
+4. Output strict JSON array format, **exactly 3 objects**
 
-JSON 格式：
+JSON Format:
 [
-  {"front": "记忆层问题?", "back": "答案", "tags": ["记忆", "其他标签"]},
-  {"front": "理解层问题?", "back": "答案", "tags": ["理解", "其他标签"]},
-  {"front": "应用层问题?", "back": "答案", "tags": ["应用", "其他标签"]}
+  {"front": "Recall Question?", "back": "Answer", "tags": ["Recall", "Other Tag"]},
+  {"front": "Concept Question?", "back": "Answer", "tags": ["Concept", "Other Tag"]},
+  {"front": "Application Question?", "back": "Answer", "tags": ["Application", "Other Tag"]}
 ]
 
-不要输出 markdown 代码块标记，只输出纯 JSON。
+Do not output markdown code blocks, just raw JSON.
 """
 
 
@@ -122,8 +122,8 @@ async def generate_outline(topic: str, session: Session) -> OutlineNode:
             title=f"[MOCK] {topic}",
             description="No API Key configured",
             children=[
-                OutlineNode(title="概念 1", description="Mock description"),
-                OutlineNode(title="概念 2", description="Mock description"),
+                OutlineNode(title="Concept 1", description="Mock description"),
+                OutlineNode(title="Concept 2", description="Mock description"),
             ]
         )
     
@@ -154,7 +154,7 @@ async def generate_cards_from_outline(node_title: str, node_description: str, se
             GeneratedCard(front=f"[MOCK] What is {node_title}?", back="No API Key configured", tags=["Mock"])
         ]
     
-    user_content = f"知识点标题: {node_title}\n知识点描述: {node_description}"
+    user_content = f"Topic: {node_title}\nDescription: {node_description}"
     lang_instruction = "IMPORTANT: All content MUST be in Simplified Chinese (简体中文)." if config.language == 'zh' else "IMPORTANT: All content MUST be in English."
     final_prompt = f"{SYSTEM_PROMPT_CARDS_FROM_OUTLINE}\n{lang_instruction}"
     

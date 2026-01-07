@@ -7,7 +7,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sqlmodel import create_engine, text
 from app.models import *
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:123456@localhost:5432/knowledge_flash")
+# Default to placeholder if not set. Users must configure environment variables.
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:password@localhost:5432/knowledge_flash")
 
 def fix_db():
     print(f"Connecting to {DATABASE_URL}")

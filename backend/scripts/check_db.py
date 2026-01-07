@@ -8,7 +8,8 @@ from sqlmodel import create_engine, select, Session
 from app.models import *
 import json
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:123456@host.docker.internal:5432/knowledge_flash")
+# Default to placeholder if not set
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:password@host.docker.internal:5432/knowledge_flash")
 
 def check_data():
     engine = create_engine(DATABASE_URL)

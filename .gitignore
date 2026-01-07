@@ -38,3 +38,6 @@ deploy.log
 *.njsproj
 *.sln
 *.sw?
+
+# Agent Files
+GEMINI.md

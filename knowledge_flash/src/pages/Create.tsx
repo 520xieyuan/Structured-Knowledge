@@ -223,9 +223,9 @@ export default function Create() {
                         {/* Quick Topics */}
                         <div className="flex flex-wrap gap-2 justify-center text-xs text-gray-400">
                             <span>{t('create.tryTopics')}</span>
-                            <button onClick={() => setTopic("Python 编程基础")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">Python 编程基础</button>
-                            <button onClick={() => setTopic("机器学习入门")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">机器学习入门</button>
-                            <button onClick={() => setTopic("唐朝历史")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">唐朝历史</button>
+                            <button onClick={() => setTopic("Python Basics")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">Python Basics</button>
+                            <button onClick={() => setTopic("Intro to Machine Learning")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">Intro to Machine Learning</button>
+                            <button onClick={() => setTopic("History of Tang Dynasty")} className="bg-white border px-2 py-1 rounded-md hover:border-indigo-300 transition-colors">History of Tang Dynasty</button>
                         </div>
                     </div>
                 )}
